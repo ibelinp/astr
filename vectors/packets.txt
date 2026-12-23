@@ -1,0 +1,51 @@
+# payload (16 bytes, hex)  what it says, as astr-rx --explain prints it
+001198b3eea22211907e9a459ac62e1d N4IP-11 balloon 28.5000,-81.2000 12340 m 88 km/h -1.5 m/s -41 C 3.725 V solar 4.8 V
+03f221be52456793bbba708021baa018 ?2803E1-4 balloon 12.2001,-69.0001 9000 m 0 km/h +0.0 m/s 20 C 4.100 V solar 0.0 V
+1bf221be52beb5246c66a6c800000000 ?2803E1-4 name PJ4/N4IP is a balloon
+1bf3d250c1caad6718a4730c81000000 ?2EC62B-0 name GB100ABC is a beacon
+1bf6b1dd8361e247cc20faac68800000 ?3A445E-0 name VP8/G4WJS/MM is a buoy
+181198b3fe7f87a185121b0000800000 N4IP-15 name N4IP is a buoy
+0515e42600000ebfff8bfffffffffff8 9A1A-0 buoy -89.9900,179.9900 40950 m 508 km/h +7.5 m/s 37 C 5.175 V solar 6.3 V
+0be820c5c3ffffc00000000000000018 ZZ9ZZZ-0 beacon 89.9999,-179.9999 0 m 0 km/h -8.0 m/s -90 C 2.000 V solar 0.0 V
+0130d8c24e00002000000000217da000 AA0AAA-3 balloon no position 5 C 3.300 V solar 0.0 V
+0c1198b3c2896cb2f000000000000000 N4IP-0 text HELLO
+0c1198b3c0287c8820112d27537ff000 N4IP-0 text "A\B" 1+2=3?_
+0ff3d250c974c0000000000000000000 ?2EC62B-2 text 73
+1c1198b3c2f0123456789abcdef01234 N4IP-0 custom 2f0123456789abcdef01234
+101198b3c3e0cd20000027d0776a0000 N4IP-0 sensor page 31; 1 voltage 12.34 V; 3 voltage 5.00 V; 4 temperature -5.1 C
+101198b3c01c000e400f400bb007e7ff N4IP-0 sensor page 0; 1 number a 0; 2 number b 1; 3 number c 2; 4 number d 3; 5 number e 2047
+101198b3c01e805fbfffe01c00000000 N4IP-0 sensor page 0; 1 number f 5; 2 number g 2047; 3 number h 7
+10181b7a4400800040082fa01ffe0fff W1AW-1 sensor page 0; 1 voltage 0.00 V; 2 voltage 0.01 V; 3 voltage 10.00 V; 4 voltage 20.47 V; 5 voltage 20.47 V
+10181b7a4401000080084fa02ffe17ff W1AW-1 sensor page 0; 1 high voltage 0.0 V; 2 high voltage 0.1 V; 3 high voltage 100.0 V; 4 high voltage 204.7 V; 5 high voltage 204.7 V
+10181b7a44018000c0086fa03ffe1fff W1AW-1 sensor page 0; 1 current -1.024 A; 2 current -1.023 A; 3 current -0.024 A; 4 current 1.023 A; 5 current 1.023 A
+10181b7a4402000100088fa04ffe27ff W1AW-1 sensor page 0; 1 high current -102.4 A; 2 high current -102.3 A; 3 high current -2.4 A; 4 high current 102.3 A; 5 high current 102.3 A
+10181b7a440280014008afa05ffe2fff W1AW-1 sensor page 0; 1 power 0.0 W; 2 power 0.1 W; 3 power 100.0 W; 4 power 204.7 W; 5 power 204.7 W
+10181b7a440300018008cfa06ffe37ff W1AW-1 sensor page 0; 1 small power 0.000 W; 2 small power 0.001 W; 3 small power 1.000 W; 4 small power 2.047 W; 5 small power 2.047 W
+10181b7a44038001c008efa07ffe3fff W1AW-1 sensor page 0; 1 temperature -100.0 C; 2 temperature -99.9 C; 3 temperature 0.0 C; 4 temperature 104.7 C; 5 temperature 104.7 C
+10181b7a4404000200090fa08ffe47ff W1AW-1 sensor page 0; 1 wide temperature -273 C; 2 wide temperature -272 C; 3 wide temperature 727 C; 4 wide temperature 1774 C; 5 wide temperature 1774 C
+10181b7a4404800240092fa09ffe4fff W1AW-1 sensor page 0; 1 humidity 0.0 %; 2 humidity 0.1 %; 3 humidity 100.0 %; 4 humidity 204.7 %; 5 humidity 204.7 %
+10181b7a4405000280094fa0affe57ff W1AW-1 sensor page 0; 1 pressure 0.0 hPa; 2 pressure 0.6 hPa; 3 pressure 600.0 hPa; 4 pressure 1228.2 hPa; 5 pressure 1228.2 hPa
+10181b7a44058002c0096fa0bffe5fff W1AW-1 sensor page 0; 1 ground pressure 900.0 hPa; 2 ground pressure 900.1 hPa; 3 ground pressure 1000.0 hPa; 4 ground pressure 1104.7 hPa; 5 ground pressure 1104.7 hPa
+10181b7a4406000300098fa0cffe67ff W1AW-1 sensor page 0; 1 wind 0.0 m/s; 2 wind 0.1 m/s; 3 wind 100.0 m/s; 4 wind 204.7 m/s; 5 wind 204.7 m/s
+10181b7a440680034009afa0dffe6fff W1AW-1 sensor page 0; 1 direction 0.0 deg; 2 direction 0.2 deg; 3 direction 200.0 deg; 4 direction 409.4 deg; 5 direction 409.4 deg
+10181b7a440700038009cfa0effe77ff W1AW-1 sensor page 0; 1 rain 0.0 mm; 2 rain 0.1 mm; 3 rain 100.0 mm; 4 rain 204.7 mm; 5 rain 204.7 mm
+10181b7a44078003c009efa0fffe7fff W1AW-1 sensor page 0; 1 sunlight 0 W/m2; 2 sunlight 1 W/m2; 3 sunlight 1000 W/m2; 4 sunlight 2047 W/m2; 5 sunlight 2047 W/m2
+10181b7a44080004000a0fa10ffe87ff W1AW-1 sensor page 0; 1 brightness 0 lux; 2 brightness 100 lux; 3 brightness 100000 lux; 4 brightness 204700 lux; 5 brightness 204700 lux
+10181b7a44088004400a2fa11ffe8fff W1AW-1 sensor page 0; 1 uv 0.00; 2 uv 0.01; 3 uv 10.00; 4 uv 20.47; 5 uv 20.47
+10181b7a44090004800a4fa12ffe97ff W1AW-1 sensor page 0; 1 level -10.24 m; 2 level -10.23 m; 3 level -0.24 m; 4 level 10.23 m; 5 level 10.23 m
+10181b7a44098004c00a6fa13ffe9fff W1AW-1 sensor page 0; 1 distance 0 m; 2 distance 1 m; 3 distance 1000 m; 4 distance 2047 m; 5 distance 2047 m
+10181b7a440a0005000a8fa14ffea7ff W1AW-1 sensor page 0; 1 co2 0 ppm; 2 co2 5 ppm; 3 co2 5000 ppm; 4 co2 10235 ppm; 5 co2 10235 ppm
+10181b7a440a8005400aafa15ffeafff W1AW-1 sensor page 0; 1 dust 0.0 ug/m3; 2 dust 0.5 ug/m3; 3 dust 500.0 ug/m3; 4 dust 1023.5 ug/m3; 5 dust 1023.5 ug/m3
+10181b7a440b0005800acfa16ffeb7ff W1AW-1 sensor page 0; 1 radiation 0.00 uSv/h; 2 radiation 0.01 uSv/h; 3 radiation 10.00 uSv/h; 4 radiation 20.47 uSv/h; 5 radiation 20.47 uSv/h
+10181b7a440b8005c00aefa17ffebfff W1AW-1 sensor page 0; 1 magnetic -102.4 uT; 2 magnetic -102.3 uT; 3 magnetic -2.4 uT; 4 magnetic 102.3 uT; 5 magnetic 102.3 uT
+10181b7a440c0006000b0fa18ffec7ff W1AW-1 sensor page 0; 1 acceleration -10.24 g; 2 acceleration -10.23 g; 3 acceleration -0.24 g; 4 acceleration 10.23 g; 5 acceleration 10.23 g
+10181b7a440c8006400b2fa19ffecfff W1AW-1 sensor page 0; 1 angle -204.8 deg; 2 angle -204.6 deg; 3 angle -4.8 deg; 4 angle 204.6 deg; 5 angle 204.6 deg
+10181b7a440d0006800b4fa1affed7ff W1AW-1 sensor page 0; 1 satellites 0; 2 satellites 1; 3 satellites 1000; 4 satellites 2047; 5 satellites 2047
+10181b7a440d8006c00b6fa1bffedfff W1AW-1 sensor page 0; 1 seconds 0 s; 2 seconds 1 s; 3 seconds 1000 s; 4 seconds 2047 s; 5 seconds 2047 s
+10181b7a440e0007000b8fa1cffee7ff W1AW-1 sensor page 0; 1 hours 0 h; 2 hours 1 h; 3 hours 1000 h; 4 hours 2047 h; 5 hours 2047 h
+10181b7a440e8007400bafa1dffeefff W1AW-1 sensor page 0; 1 signal -180.0 dB; 2 signal -179.9 dB; 3 signal -80.0 dB; 4 signal 24.7 dB; 5 signal 24.7 dB
+10181b7a440f0007800bcfa1effef7ff W1AW-1 sensor page 0; 1 percent 0.0 %; 2 percent 0.1 %; 3 percent 100.0 %; 4 percent 204.7 %; 5 percent 204.7 %
+10181b7a440f8007c00befa1fffeffff W1AW-1 sensor page 0; 1 ph 0.00; 2 ph 0.01; 3 ph 10.00; 4 ph 20.47; 5 ph 20.47
+10181b7a44100008000c0fa20fff07ff W1AW-1 sensor page 0; 1 salinity 0.00 g/kg; 2 salinity 0.05 g/kg; 3 salinity 50.00 g/kg; 4 salinity 102.35 g/kg; 5 salinity 102.35 g/kg
+10181b7a44108008400c2fa21fff0fff W1AW-1 sensor page 0; 1 frequency error -10.24 ppm; 2 frequency error -10.23 ppm; 3 frequency error -0.24 ppm; 4 frequency error 10.23 ppm; 5 frequency error 10.23 ppm
+10181b7a44110008800c4fa22fff17ff W1AW-1 sensor page 0; 1 count 0; 2 count 1; 3 count 1000; 4 count 2047; 5 count 2047

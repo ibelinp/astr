@@ -1,0 +1,27 @@
+[package]
+name = "astr-rx"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "ASTR receiver: finds and decodes asynchronous weak-signal telemetry bursts in SSB audio"
+
+[lib]
+name = "astr"
+
+[[bin]]
+name = "astr-rx"
+path = "src/main.rs"
+
+[dependencies]
+rustfft = "6"
+ureq = { version = "3", optional = true }
+
+[features]
+default = ["report"]
+report = ["dep:ureq"]              # sending reports to a server; not needed to use the library
+
+[profile.release]
+debug = 1
+
+[profile.test]
+opt-level = 3

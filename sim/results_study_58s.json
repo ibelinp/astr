@@ -1,0 +1,72 @@
+{
+ "bound 57.6s  4FSK  2.50Bd L1": {
+  "awgn 50%": -25.8,
+  "awgn 90%": -25.3,
+  "moderate 90%": -22.1,
+  "poor 90%": -21.1,
+  "moderate 50%": -23.3,
+  "poor 50%": -22.5,
+  "good 90%": -21.5,
+  "good 50%": -23.6
+ },
+ "bound 57.6s  4FSK  2.50Bd L2": {
+  "awgn 50%": -27.2,
+  "awgn 90%": -26.6,
+  "moderate 50%": -24.0,
+  "moderate 90%": -22.2,
+  "poor 50%": NaN,
+  "poor 90%": NaN,
+  "good 50%": -25.1,
+  "good 90%": -23.0
+ },
+ "bound 57.6s  4FSK  2.50Bd L4": {
+  "awgn 50%": -28.1,
+  "awgn 90%": -27.5,
+  "good 50%": -25.8,
+  "good 90%": -23.7,
+  "moderate 50%": NaN,
+  "moderate 90%": NaN,
+  "poor 50%": NaN,
+  "poor 90%": NaN
+ },
+ "bound 57.6s  8FSK  1.67Bd L1": {
+  "awgn 50%": -27.1,
+  "awgn 90%": -26.6,
+  "moderate 50%": -24.5,
+  "moderate 90%": -23.2,
+  "poor 50%": -22.5,
+  "poor 90%": -20.5,
+  "good 50%": -25.1,
+  "good 90%": -22.9
+ },
+ "bound 57.6s  8FSK  1.67Bd L2": {
+  "awgn 50%": -28.4,
+  "awgn 90%": -27.7,
+  "moderate 50%": -23.6,
+  "poor 50%": NaN,
+  "moderate 90%": NaN,
+  "poor 90%": NaN,
+  "good 50%": -26.3,
+  "good 90%": -24.0
+ },
+ "bound 57.6s 16FSK  1.25Bd L1": {
+  "awgn 50%": -27.9,
+  "awgn 90%": -27.3,
+  "moderate 50%": -25.0,
+  "moderate 90%": -23.8,
+  "good 50%": -25.8,
+  "good 90%": -23.6,
+  "poor 50%": -21.0,
+  "poor 90%": NaN
+ },
+ "bound 57.6s 16FSK  1.25Bd L2": {
+  "awgn 50%": -29.0,
+  "awgn 90%": -28.4,
+  "moderate 50%": NaN,
+  "poor 90%": NaN,
+  "poor 50%": NaN,
+  "moderate 90%": NaN,
+  "good 90%": -24.6,
+  "good 50%": -26.9
+ }
+}

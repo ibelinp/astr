@@ -1,0 +1,248 @@
+{
+ "val FT8 bound (pub ~-21)": {
+  "awgn 50%": -21.2
+ },
+ "val FST4-15 (pub -20.7) bound L=4": {
+  "awgn 50%": -20.7
+ },
+ "val FST4-30 (pub -24.2) bound L=4": {
+  "awgn 50%": -24.4
+ },
+ "val FST4-60 (pub -28.1) bound L=4": {
+  "awgn 50%": -28.1
+ },
+ "16FSK 14.4s bound L1": {
+  "awgn 50%": -21.9,
+  "awgn 90%": -21.3,
+  "good 50%": -19.9,
+  "good 90%": -15.5,
+  "moderate 50%": -19.8,
+  "moderate 90%": -17.7,
+  "poor 50%": -19.5,
+  "poor 90%": -18.1
+ },
+ "16FSK 14.4s bound L2": {
+  "awgn 50%": -23.0,
+  "awgn 90%": -22.3,
+  "good 50%": -21.0,
+  "good 90%": -16.7,
+  "moderate 50%": -20.7,
+  "moderate 90%": -18.8,
+  "poor 50%": -19.8,
+  "poor 90%": -17.7
+ },
+ "16FSK 14.4s bound L3": {
+  "awgn 50%": -23.5,
+  "awgn 90%": -22.8
+ },
+ "16FSK 14.4s binary LDPC": {
+  "awgn 50%": -20.2,
+  "awgn 90%": -19.5,
+  "good 50%": -17.8,
+  "good 90%": -13.5,
+  "moderate 50%": -17.7,
+  "moderate 90%": -15.3,
+  "poor 50%": -17.3,
+  "poor 90%": -15.6
+ },
+ "16FSK 14.4s GF16 LDPC": {
+  "awgn 50%": -21.3,
+  "awgn 90%": -20.7,
+  "good 50%": -19.3,
+  "good 90%": -15.2,
+  "moderate 50%": -18.6,
+  "moderate 90%": -16.6,
+  "poor 50%": -18.4,
+  "poor 90%": -16.6
+ },
+ "16FSK 14.4s GF16 LDPC L2": {
+  "awgn 50%": -22.1,
+  "awgn 90%": -21.4,
+  "good 50%": -19.8,
+  "good 90%": -15.3,
+  "moderate 50%": -19.3,
+  "moderate 90%": -16.9,
+  "poor 50%": -18.6,
+  "poor 90%": -16.6
+ },
+ "16FSK 14.4s GF16 audio-level check": {
+  "awgn 50%": -21.4,
+  "awgn 90%": -20.7,
+  "good 50%": -19.3,
+  "good 90%": -14.8,
+  "moderate 50%": -18.8,
+  "moderate 90%": -16.7,
+  "poor 50%": -18.5,
+  "poor 90%": -16.9
+ },
+ "4FSK 14.4s bound L1": {
+  "awgn 50%": -19.8,
+  "awgn 90%": -19.2,
+  "good 50%": -17.7,
+  "good 90%": -13.6,
+  "moderate 50%": -17.6,
+  "moderate 90%": -15.6,
+  "poor 50%": -17.6,
+  "poor 90%": -16.2
+ },
+ "4FSK 14.4s bound L4": {
+  "awgn 50%": -22.1,
+  "awgn 90%": -21.4,
+  "good 50%": -20.1,
+  "good 90%": -16.2,
+  "moderate 50%": -19.8,
+  "moderate 90%": -17.7,
+  "poor 50%": -18.7,
+  "poor 90%": -16.7
+ },
+ "8FSK 14.4s bound L1": {
+  "awgn 50%": -21.1,
+  "awgn 90%": -20.5,
+  "good 50%": -19.2,
+  "good 90%": -15.0,
+  "moderate 50%": -19.0,
+  "moderate 90%": -16.9,
+  "poor 50%": -18.8,
+  "poor 90%": -17.3
+ },
+ "8FSK 14.4s bound L2": {
+  "awgn 50%": -22.3,
+  "awgn 90%": -21.7,
+  "good 50%": -20.3,
+  "good 90%": -16.1,
+  "moderate 50%": -20.2,
+  "moderate 90%": -18.1,
+  "poor 50%": -19.6,
+  "poor 90%": -17.9
+ },
+ "32FSK 14.4s bound L1": {
+  "awgn 50%": -22.4,
+  "awgn 90%": -21.8,
+  "good 50%": -20.4,
+  "good 90%": -16.4,
+  "moderate 50%": -20.4,
+  "moderate 90%": -18.1,
+  "poor 50%": -20.1,
+  "poor 90%": -18.6
+ },
+ "64FSK 14.4s bound L1": {
+  "awgn 50%": -22.9,
+  "awgn 90%": -22.2,
+  "good 50%": -20.9,
+  "good 90%": -17.1,
+  "moderate 50%": -20.7,
+  "moderate 90%": -18.7,
+  "poor 50%": -20.5,
+  "poor 90%": -18.9
+ },
+ "16FSK 28.8s bound L1": {
+  "awgn 50%": -24.9,
+  "awgn 90%": -24.3,
+  "good 50%": -22.9,
+  "good 90%": -19.9,
+  "moderate 50%": -22.7,
+  "moderate 90%": -21.0,
+  "poor 50%": -22.1,
+  "poor 90%": -20.7
+ },
+ "16FSK 28.8s GF16 LDPC": {
+  "awgn 50%": -24.3,
+  "awgn 90%": -23.7,
+  "good 50%": -22.1,
+  "good 90%": -18.7,
+  "moderate 50%": -21.4,
+  "moderate 90%": -19.5,
+  "poor 50%": -20.8,
+  "poor 90%": -19.0
+ },
+ "16FSK 57.6s bound L1": {
+  "awgn 50%": -27.9,
+  "awgn 90%": -27.3,
+  "good 50%": -25.9,
+  "good 90%": -23.4,
+  "moderate 50%": -25.0,
+  "moderate 90%": -23.7,
+  "poor 50%": -21.7,
+  "poor 90%": -8.0
+ },
+ "16FSK 57.6s GF16 LDPC": {
+  "awgn 50%": -27.3,
+  "awgn 90%": -26.7,
+  "good 50%": -24.9,
+  "good 90%": -22.2,
+  "moderate 50%": -23.9,
+  "moderate 90%": -22.0,
+  "poor 50%": -21.2,
+  "poor 90%": -8.0
+ },
+ "16FSK 14.4s GF16 x2 spaced repeats": {
+  "awgn 50%": -23.5,
+  "awgn 90%": -22.8,
+  "good 50%": -22.2,
+  "good 90%": -19.6,
+  "moderate 50%": -22.0,
+  "moderate 90%": -20.5,
+  "poor 50%": -21.8,
+  "poor 90%": -20.7
+ },
+ "16FSK 14.4s GF16 x4 spaced repeats": {
+  "awgn 50%": -25.4,
+  "awgn 90%": -24.8,
+  "good 50%": -24.9,
+  "good 90%": -22.8,
+  "moderate 50%": -24.6,
+  "moderate 90%": -23.5,
+  "poor 50%": -24.5,
+  "poor 90%": -23.5
+ },
+ "16FSK 14.4s k=64 bound L1": {
+  "awgn 50%": -24.7,
+  "awgn 90%": -23.9,
+  "good 50%": -23.7,
+  "good 90%": -19.8,
+  "moderate 50%": -23.9,
+  "moderate 90%": -22.0,
+  "poor 50%": -23.8,
+  "poor 90%": -22.2
+ },
+ "16FSK 14.4s k=96 bound L1": {
+  "awgn 50%": -23.4,
+  "awgn 90%": -22.7,
+  "good 50%": -22.2,
+  "good 90%": -18.2,
+  "moderate 50%": -22.1,
+  "moderate 90%": -20.3,
+  "poor 50%": -22.0,
+  "poor 90%": -20.6
+ },
+ "sync 8 symbols in 1 block(s)": {
+  "awgn 50%": -24.0,
+  "awgn 90%": -21.8,
+  "good 50%": -22.5,
+  "good 90%": -15.0,
+  "moderate 50%": -23.3,
+  "moderate 90%": -18.1,
+  "poor 50%": -23.7,
+  "poor 90%": -19.4
+ },
+ "sync 16 symbols in 2 block(s)": {
+  "awgn 50%": -25.9,
+  "awgn 90%": -23.8,
+  "good 50%": -25.3,
+  "good 90%": -20.1,
+  "moderate 50%": -25.6,
+  "moderate 90%": -21.7,
+  "poor 50%": -25.7,
+  "poor 90%": -22.5
+ },
+ "sync 24 symbols in 3 block(s)": {
+  "awgn 50%": -27.0,
+  "awgn 90%": -24.9,
+  "good 50%": -26.6,
+  "good 90%": -22.3,
+  "moderate 50%": -26.7,
+  "moderate 90%": -23.5,
+  "poor 50%": -26.9,
+  "poor 90%": -24.1
+ }
+}

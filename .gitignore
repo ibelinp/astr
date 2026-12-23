@@ -1,0 +1,8 @@
+target/
+__pycache__/
+*.o
+*.dSYM/
+c/astr-tx
+c/astr-test
+.DS_Store
+*.wav

@@ -61,20 +61,22 @@ static bool send(const char *what, const uint8_t payload[ASTR_PAYLOAD], int copi
     return ok;
 }
 
-/* What goes in the everyday packet. For a tracker, put in what the GPS says, and set gps to 0 while it has no fix. */
+/* What goes in the everyday packet. For a tracker, take ASTR_BALLOON or another type, put in what the GPS says, and set gps to 0 while it has
+ * no fix. Whatever is not set here is sent as "not measured". */
 static astr_report report() {
     static uint8_t group = 0;
-    astr_report r = {};
-    r.type = ASTR_BEACON;
-    strlcpy(r.callsign, CALLSIGN, sizeof r.callsign);
-    r.node = NODE;
+    astr_report r;
+    astr_init(&r, ASTR_BEACON, CALLSIGN, NODE);
     r.lat_e7 = (int32_t)lround(LATITUDE * 1e7);
     r.lon_e7 = (int32_t)lround(LONGITUDE * 1e7);
-    r.altitude_m = ALTITUDE_M;
     r.gps = 3;
-    r.temperature_c = (int8_t)lroundf(temperatureRead());       /* of the processor, some degrees above the air */
-    if (PIN_BATTERY >= 0) r.battery_mv = (uint16_t)(2 * analogReadMilliVolts(PIN_BATTERY));
     r.group = group++ & 7;
+    r.altitude_m = ALTITUDE_M;
+    r.what = WHAT;
+    r.power_dbm = POWER_DBM;
+    r.antenna = ANTENNA;
+    r.temperature_mc = (int32_t)lroundf(temperatureRead() * 1000);   /* of the processor, some degrees above the air */
+    if (PIN_BATTERY >= 0) r.battery_mv = (int32_t)(2 * analogReadMilliVolts(PIN_BATTERY));
     return r;
 }
 

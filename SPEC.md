@@ -2,7 +2,7 @@
 
 ASTR: Asynchronous Signal Telemetry Reporter.
 
-**Version 0.3, draft, 2026-12-22.** The waveform may still change after on-air tests. Do not fly it yet.
+**Version 0.4, draft, 2026-12-23.** The packets changed since 0.3 and may change again until version 1.0. Do not fly it yet.
 Version 1.0 will be frozen.
 
 This document is enough to write a compatible transmitter or receiver. `vectors/frames.txt` holds test vectors.
@@ -139,7 +139,7 @@ The sync tones, one block per line, A, B and C:
 - The amplitude may rise and fall over up to 10 ms at the very start and end.
 - A burst may start at any time.
 - Tone spacing should be within 0.01 Hz. The absolute frequency matters only for staying in the band segment.
-- Drift should stay below 0.03 Hz per second, and a sudden step below 0.5 Hz. More than that costs sensitivity.
+- Drift should stay below 0.1 Hz per second for single bursts and below 0.05 for 2 or 4 copies, and a sudden step below 0.5 Hz. More than that costs sensitivity.
 
 ### Repeats
 
@@ -186,14 +186,39 @@ unsigned, most significant bit first.
 |---|---|---|
 | 1 | direction | 0 from a node, 1 to a node |
 | 1 | listening | 1 if the node listens after this group. The timing of that window is not defined yet |
-| 4 | type | 0 balloon, 1 buoy, 2 beacon, 3 text, 4 sensor, 5 command, 6 name, 7 custom, 8 to 15 reserved |
+| 4 | type | see below |
 | 28 | callsign | see below |
 | 4 | node | 0 to 15, tells apart several nodes with one callsign: the 4 in N4IP-4 |
 | 90 | body | depends on the type |
 
-A node may mix types: a balloon can send its position most of the time and its sensors now and then. All packets with the same callsign bits and node number
-belong to one thing. The body of type 5 is not defined yet. A receiver must still accept a packet with an undefined type
-and show its common part and raw payload.
+| Type | Name | For |
+|---|---|---|
+| 0 | balloon | position, altitude, speed, climb, temperature, battery, solar |
+| 1 | buoy | position, water temperature, waves, drift, battery |
+| 2 | beacon | a fixed station: position, height, what it is, power, antenna, temperature, battery |
+| 3 | text | 15 characters |
+| 4 | sensor | any 5 readings out of 42 quantities |
+| 5 | command | to a node. Not defined yet |
+| 6 | name | long callsigns such as PJ4/N4IP |
+| 7 | custom | 80 bits of your own, with a number that says how to read them |
+| 8 | moving | on land and water, such as a car or a boat: position, altitude, speed, course, battery |
+| 9 | message | 9 characters to one station, or to everybody |
+| 10 | long text | up to 104 characters in up to 8 packets |
+| 11 | aircraft | position, altitude, speed, course, climb, battery |
+| 12, 13 | free | for later, with a position |
+| 14 | free | for later |
+| 15 | extension | the first 6 bits of the body are a further type, 0 to 63. None is defined yet |
+
+A node may mix types: a balloon can send its position most of the time, its sensors now and then, and a text once an hour.
+All packets with the same callsign bits and node number belong to one thing.
+
+These rules keep old receivers useful when new types come:
+
+1. The common part never changes.
+2. A type, once released, never changes its meaning. Something better gets a new number.
+3. Types 0, 1, 2, 8 and 11 begin their body with the same position part, and 12 and 13 will too.
+4. Bits without a meaning are sent as 0 and ignored by receivers.
+5. A receiver must accept a packet of a type it does not know. It shows the common part and the raw payload, and for types 12 and 13 the position.
 
 ### Callsign
 
@@ -227,33 +252,109 @@ Two callsigns can have the same code, but with 4 million codes that is rare. The
 | Bits | Field | Meaning |
 |---|---|---|
 | 63 | callsign | 12 places, padded with spaces at the end: number = ((v1*38 + v2)*38 + ...) + v12, with space 0, 0-9 1-10, A-Z 11-36, / 37 |
-| 4 | what | 0 balloon, 1 buoy, 2 beacon |
+| 4 | what | the type of its position packets: 0, 1, 2, 8 or 11 |
 | 23 | reserved | 0, ignored by receivers |
 
 A receiver must ignore a name packet whose callsign does not lead to the number in its common part.
 
-### Position body (types 0, 1 and 2: balloon, buoy, beacon)
+### Position part (types 0, 1, 2, 8, 11, and later 12 and 13)
 
-A buoy or a fixed beacon sends 0 for what it does not have.
+| Bits | Field | Sent value |
+|---|---|---|
+| 20 | latitude | floor((degrees + 90) * 2^20 / 180), about 19 m steps |
+| 21 | longitude | floor((degrees + 180) * 2^21 / 360), about 19 m steps at the equator |
+| 2 | GPS | 0 no position, 1 old position, 2 2D fix, 3 3D fix |
+| 3 | group | changes with every new group, 0 to 7 and round again |
 
-| Bits | Field | Sent value | Range |
-|---|---|---|---|
-| 20 | latitude | floor((degrees + 90) * 2^20 / 180) | about 19 m steps |
-| 21 | longitude | floor((degrees + 180) * 2^21 / 360) | about 19 m steps at the equator |
-| 12 | altitude | meters / 10 | 0 to 40950 m |
-| 7 | speed | km/h / 4 | 0 to 508 km/h |
-| 5 | climb | (m/s + 8) / 0.5 | -8 to +7.5 m/s |
-| 7 | temperature | degrees C + 90 | -90 to +37 |
-| 7 | battery | (V - 2) / 0.025 | 2.0 to 5.175 V |
-| 6 | solar | V / 0.1 | 0 to 6.3 V |
-| 2 | GPS | 0 no position, 1 old position, 2 2D fix, 3 3D fix | |
-| 3 | group | changes with every new group, 0 to 7 and round again | |
-
-All but latitude and longitude are rounded to the nearest step. Values outside the range are sent as the nearest limit.
-A receiver adds half a step to latitude and longitude, to land in the middle of the cell. When GPS is 0 it must ignore the
-position, altitude, speed and climb.
+Positions beyond the limits are sent as the nearest limit. A receiver adds half a step to latitude and longitude, to land in the middle of the cell.
+When GPS is 0 it must ignore both. The position is the one at the start of the first copy: an airliner moves 5 km during one burst.
 
 The same packet may be heard several times, by one receiver or by many. Identical payloads close together in time are one report.
+
+After these 46 bits come the fields of the type, in the order of the tables below. For all of them:
+
+- value = lowest + step * number, rounded to the nearest step. Values outside the range are sent as the nearest limit.
+- **The highest number a field can hold means "not measured"**, or not known. The "highest" value in the tables is one step below that.
+- Course is where it moves to, clockwise from true north, in steps of a circle divided by 63 or 127: number = round(degrees * 63 / 360), and 63 becomes 0.
+- The numbers of "what" and "antenna" are places in the lists further down. A receiver shows one it does not know as a bare number.
+
+**Balloon (0)**, 90 bits
+
+<!-- table: body 0 -->
+
+| Bits | Field | Unit | Lowest | Step | Highest |
+|---|---|---|---|---|---|
+| 12 | altitude | m | 0 | 10 | 40940 |
+| 7 | speed | km/h | 0 | 4 | 504 |
+| 5 | climb | m/s | -8.0 | 0.5 | 7.0 |
+| 7 | temperature | C | -90 | 1 | 36 |
+| 7 | battery | V | 2.000 | 0.025 | 5.150 |
+| 6 | solar | V | 0.0 | 0.1 | 6.2 |
+
+**Buoy (1)**, 87 bits, then 3 without a meaning. Speed and course are its drift.
+
+<!-- table: body 1 -->
+
+| Bits | Field | Unit | Lowest | Step | Highest |
+|---|---|---|---|---|---|
+| 10 | water | C | -5.00 | 0.05 | 46.10 |
+| 8 | waves | m | 0.0 | 0.1 | 25.4 |
+| 5 | wave period | s | 0 | 1 | 30 |
+| 6 | speed | km/h | 0.0 | 0.1 | 6.2 |
+| 6 | course | deg | 0 | 360/63 | 354 |
+| 6 | battery | V | 2.00 | 0.05 | 5.10 |
+
+**Beacon (2)**, 85 bits, then 5 without a meaning. Altitude is above the sea.
+
+<!-- table: body 2 -->
+
+| Bits | Field | Unit | Lowest | Step | Highest |
+|---|---|---|---|---|---|
+| 10 | altitude | m | 0 | 5 | 5110 |
+| 5 | what | | 0 | 1 | 30 |
+| 6 | power | dBm | -10 | 1 | 52 |
+| 4 | antenna | | 0 | 1 | 14 |
+| 7 | temperature | C | -90 | 1 | 36 |
+| 7 | battery | V | 2.000 | 0.025 | 5.150 |
+
+**Moving (8)**, 81 bits, then 9 without a meaning
+
+<!-- table: body 8 -->
+
+| Bits | Field | Unit | Lowest | Step | Highest |
+|---|---|---|---|---|---|
+| 10 | altitude | m | 0 | 5 | 5110 |
+| 8 | speed | km/h | 0 | 1 | 254 |
+| 6 | course | deg | 0 | 360/63 | 354 |
+| 5 | what | | 0 | 1 | 30 |
+| 6 | battery | V | 2.00 | 0.05 | 5.10 |
+
+**Aircraft (11)**, 90 bits
+
+<!-- table: body 11 -->
+
+| Bits | Field | Unit | Lowest | Step | Highest |
+|---|---|---|---|---|---|
+| 12 | altitude | m | 0 | 10 | 40940 |
+| 8 | speed | km/h | 0 | 4 | 1016 |
+| 7 | course | deg | 0 | 360/127 | 357 |
+| 7 | climb | m/s | -31.5 | 0.5 | 31.5 |
+| 4 | what | | 0 | 1 | 14 |
+| 6 | battery | V | 2.00 | 0.05 | 5.10 |
+
+This is for fun and for following a flight. It is not for navigation, collision avoidance or emergencies. An aircraft should prefer single bursts:
+a turn slides the frequency, and four copies have to fit together over 80 seconds.
+
+The lists, counted from 0. New entries go at the end.
+
+<!-- table: lists -->
+
+| Field | Entries |
+|---|---|
+| what, beacon | home, mountain, repeater, weather, lighthouse, school, club, test |
+| what, moving | walker, bicycle, motorcycle, car, truck, boat, ship, train, animal |
+| what, aircraft | airplane, glider, helicopter, drone, airship, paraglider, ultralight |
+| antenna | wire, dipole, vertical, loop, beam, whip |
 
 ### Sensor body (type 4)
 
@@ -318,10 +419,42 @@ Quantities 35 to 55 are reserved. A receiver shows one it does not know as a bar
 
 15 characters of 6 bits each: the ASCII code minus 32. That gives space, digits, capitals and most signs. Spaces at the end are not part of the text.
 
+### Long text body (type 10)
+
+| Bits | Field | Meaning |
+|---|---|---|
+| 3 | part | 0 to 7, this packet's place |
+| 3 | last | the place of the last part |
+| 4 | number | 0 to 15, a new one for each text |
+| 78 | text | 13 characters as in a text body |
+| 2 | | 0 |
+
+All parts but the last carry 13 characters, spaces included. A receiver shows what it has and marks what is missing. A part higher than the last is not valid.
+A text can be sent again with the same number, to fill the gaps.
+
+### Message body (type 9)
+
+| Bits | Field | Meaning |
+|---|---|---|
+| 28 | to | callsign, as in the common part. 0 is everybody |
+| 4 | to node | 0 to 15 |
+| 4 | number | 0 to 15, a new one for each message |
+| 54 | text | 9 characters as in a text body |
+
+Everyone can read it, as with everything here.
+
 ### Custom body (type 7)
 
-90 bits with the owner's own meaning. Receivers show them as one number of 23 hexadecimal digits. Use this when neither the position nor the sensor body will do,
-because nobody else can read it without being told how.
+| Bits | Field | Meaning |
+|---|---|---|
+| 10 | format | 0 to 1023 |
+| 80 | data | what the owner likes |
+
+The format number belongs to the callsign. The owner describes it in one small file, and a receiver that has the file shows names and units. Without it
+the packet is still received and kept, and can be read later. The folder [formats](formats) has the files and explains them. A format never changes once it was
+used on the air: take the next number. Format 1023 is for trying things out and may change at any time.
+
+Use this when neither the position nor the sensor body will do.
 
 ## 7. Receiving
 
@@ -348,8 +481,8 @@ Payload, then the 100 tones as hexadecimal digits:
 
 <!-- table: example -->
 ```
-001198b3eea22211907e9a459ac62e1d
-6ca02e84242ef23b6b012ac28367106b99b65d59dbcc488e640ac27d6b12be06af819ad7d5544f43bc731c0b42a2c8a042e6
+001198b3eea22211907fd4d22cd63170
+6ca02e84242ef23b6b012ac283665efc2fa64234bf36cb8e640ac21abe39e38115e568b95e64008f336038e1d522c8a042e6
 ```
 
 `vectors/packets.txt` has more payloads with what they say, of every type and quantity.
@@ -357,6 +490,9 @@ Payload, then the 100 tones as hexadecimal digits:
 
 ## 9. Changes
 
+- 0.4: every type with a position begins with the same 46 bits, so the balloon packet is in a new order. The highest number of a field means "not measured".
+  Buoys and beacons have fields of their own. New: moving, aircraft, message, long text, extension, and a format number in custom packets.
+  A sync pattern is reserved for short packets. The tones of a payload are as before.
 - 0.3, later the same day: the dial frequencies, those of WSPR.
 - 0.3: longer callsigns, with a code and a name packet. Sensor, text, name and custom bodies. Tones and position packets are as in 0.2.
 - 0.2: the payload is whitened before the CRC, so every tone after the first sync block differs from 0.1. Buoys and beacons
@@ -365,5 +501,18 @@ Payload, then the 100 tones as hexadecimal digits:
 
 ## 10. Not defined yet
 
-The body of type 5, a 64-bit short packet, 8 repeats, gaps between repeats, the
-listening window, and a faster version for VHF and UHF.
+The body of type 5, the timing of the listening window, 8 repeats, gaps between repeats, and a faster version for VHF and UHF.
+
+### Reserved: short packets
+
+A packet with 64 bits instead of 128 in the same 20 seconds would be heard about 2 dB weaker in plain noise and 3 dB weaker in fading, in simulation. Its contents
+are not defined. A receiver has to know the length before it can decode, so short packets will have sync tones of their own, in the same places:
+
+<!-- table: short sync -->
+```
+14 8 0 10 4 6 12 2
+4 8 6 14 2 12 0 10
+0 8 6 12 10 14 2 4
+```
+
+Shifted in time and frequency in any way, at most 4 of these 24 tones fall on a sync tone of section 4. Do not use this pattern for anything else.

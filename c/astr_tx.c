@@ -7,18 +7,43 @@
 
 static void le(FILE *f, uint32_t v, int n) { while (n--) { fputc((int)(v & 255), f); v >>= 8; } }
 static void usage(void) {
-    fputs("astr-tx -c CALLSIGN[-node] [-n node] [-p lat,lon or grid] [-a altitude m] [-s speed km/h] [-v climb m/s] [-t temperature C]\n"
-          "           [-b battery V] [-l solar V] [-g group 0-7] [-T 0 balloon, 1 buoy, 2 beacon]\n"
+    fputs("astr-tx -c CALLSIGN[-node] [-n node] [-T balloon, buoy, beacon, moving or aircraft; or its number] [-p lat,lon or grid] [-g group 0-7]\n"
+          "           [-a altitude m] [-s speed km/h] [-C course degrees] [-v climb m/s] [-t temperature C, of the water for a buoy] [-b battery V]\n"
+          "           [-l solar V] [-w wave height m] [-W wave period s] [-d power dBm] [-A antenna] [-i what it is, such as car, glider or mountain]\n"
+          "           What is left out is sent as not measured. Each type sends only what it has room for, see SPEC.md\n"
           "  or, instead of position and telemetry, one of\n"
           "           -N 1                                 the callsign in full, needed for one such as PJ4/N4IP\n"
           "           -q voltage=12.34,humidity=45 [-P page 0-31]     up to 5 sensor readings; - leaves a place empty\n"
           "           -m \"UP TO 15 SIGNS\"                  text\n"
-          "           -X 23 hex digits                     90 bits of your own, as a number\n"
+          "           -m \"UP TO 9\" -M CALLSIGN[-node] [-k number 0-15]     to one station, or to everybody with -M ALL\n"
+          "           -L \"UP TO 104 SIGNS\" -K part [-k number 0-15]       one part of a long text, counted from 1\n"
+          "           -X 20 hex digits [-F format 0-1023]                 80 bits of your own\n"
           "           -x 32 hex digits                     a whole payload\n"
           "  and how to send it:\n"
           "           [-r repeats 1,2,4] [-f audio Hz, default 1500] [-R sample rate, default 12000] [-S lead-in s, default 1]\n"
           "           [-o file.wav]      without -o it prints the payload and the tones\n", stderr);
     exit(2);
+}
+static const char *const TYPES[] = {"balloon", "buoy", "beacon", 0, 0, 0, 0, 0, "moving", 0, 0, "aircraft"};
+static const char *const PLACES[] = {"home", "mountain", "repeater", "weather", "lighthouse", "school", "club", "test"};
+static const char *const MOVERS[] = {"walker", "bicycle", "motorcycle", "car", "truck", "boat", "ship", "train", "animal"};
+static const char *const FLYERS[] = {"airplane", "glider", "helicopter", "drone", "airship", "paraglider", "ultralight"};
+static const char *const ANTENNAS[] = {"wire", "dipole", "vertical", "loop", "beam", "whip"};
+#define LIST(l) l, (int)(sizeof l / sizeof *l)
+/* A name from a list, or its number. */
+static int pick(const char *v, const char *const *list, int count) {
+    char *end; long k = strtol(v, &end, 10);
+    if (end != v && !*end && k >= 0 && k < 100) return (int)k;
+    for (int i = 0; i < count; i++) if (list[i] && !strcmp(v, list[i])) return i;
+    usage(); return 0;
+}
+static int32_t milli(const char *v) { return (int32_t)lround(atof(v) * 1000); }
+/* "N4IP-4" to callsign and node */
+static void who(const char *v, char call[13], uint8_t *node) {
+    const char *dash = strchr(v, '-'); size_t len = dash ? (size_t)(dash - v) : strlen(v); char *end;
+    if (len > 12) usage();
+    memcpy(call, v, len); call[len] = 0;
+    if (dash) { long k = strtol(dash + 1, &end, 10); if (*end || end == dash + 1 || k < 0 || k > 15) usage(); *node = (uint8_t)k; }
 }
 static const char *const NAMES[] = {"-", "voltage", "high_voltage", "current", "high_current", "power", "small_power", "temperature", "wide_temperature", "humidity",
     "pressure", "ground_pressure", "wind", "direction", "rain", "sunlight", "brightness", "uv", "level", "distance", "co2", "dust", "radiation", "magnetic",
@@ -55,34 +80,41 @@ static int locator(const char *s, double *lat, double *lon) {
 }
 
 int main(int argc, char **argv) {
-    astr_report r = {0}; uint8_t p[16], t[100]; const char *out = 0, *hex = 0, *text = 0, *sensor = 0, *custom = 0; int name = 0, page = 0, ok;
+    astr_report r; uint8_t p[16], t[100]; const char *out = 0, *hex = 0, *text = 0, *sensor = 0, *custom = 0, *lng = 0, *what = 0; int name = 0, page = 0, format = 0, part = 1, number = 0, ok;
+    char to[13] = ""; uint8_t to_node = 0; int message = 0;
     int rep = 1, fs = 12000; double f = 1500, lead = 1, la, lo;
-    r.battery_mv = 3300; r.temperature_c = 20;
+    astr_init(&r, ASTR_BALLOON, "", 0);
     for (int i = 1; i < argc; i += 2) {
         if (argv[i][0] != '-' || i + 1 >= argc || argv[i][1] == 0 || argv[i][2] != 0) usage();
         const char *v = argv[i + 1];
         switch (argv[i][1]) {
-        case 'c': {
-            const char *dash = strchr(v, '-'); size_t len = dash ? (size_t)(dash - v) : strlen(v); char *end;
-            if (len > 12) usage();
-            memcpy(r.callsign, v, len); r.callsign[len] = 0;
-            if (dash) { long k = strtol(dash + 1, &end, 10); if (*end || end == dash + 1 || k < 0 || k > 15) usage(); r.node = (uint8_t)k; }
-            break; }
+        case 'c': who(v, r.callsign, &r.node); break;
         case 'n': r.node = (uint8_t)atoi(v); break;
         case 'p': if ((!locator(v, &la, &lo) && sscanf(v, "%lf,%lf", &la, &lo) != 2) || fabs(la) > 90 || fabs(lo) > 180) usage(); r.lat_e7 = (int32_t)lround(la * 1e7); r.lon_e7 = (int32_t)lround(lo * 1e7); r.gps = 3; break;
         case 'a': r.altitude_m = atoi(v); break;
-        case 's': r.speed_kmh = (uint16_t)atoi(v); break;
-        case 'v': r.climb_cms = (int16_t)lround(atof(v) * 100); break;
-        case 't': r.temperature_c = (int8_t)atoi(v); break;
-        case 'b': r.battery_mv = (uint16_t)lround(atof(v) * 1000); break;
-        case 'l': r.solar_mv = (uint16_t)lround(atof(v) * 1000); break;
+        case 's': r.speed_m_per_h = milli(v); break;
+        case 'C': r.course_deg = (int32_t)lround(atof(v)); break;
+        case 'v': r.climb_cms = (int32_t)lround(atof(v) * 100); break;
+        case 't': r.temperature_mc = milli(v); break;
+        case 'b': r.battery_mv = milli(v); break;
+        case 'l': r.solar_mv = milli(v); break;
+        case 'w': r.wave_cm = (int32_t)lround(atof(v) * 100); break;
+        case 'W': r.wave_s = (int32_t)lround(atof(v)); break;
+        case 'd': r.power_dbm = (int32_t)lround(atof(v)); break;
+        case 'A': r.antenna = pick(v, LIST(ANTENNAS)); break;
+        case 'i': what = v; break;
         case 'g': r.group = (uint8_t)atoi(v); break;
-        case 'T': r.type = (uint8_t)atoi(v); break;
+        case 'T': r.type = (uint8_t)pick(v, LIST(TYPES)); break;
         case 'x': hex = v; break;
         case 'N': name = atoi(v); break;
         case 'q': sensor = v; break;
         case 'P': page = atoi(v); break;
         case 'm': text = v; break;
+        case 'M': message = 1; if (strcmp(v, "ALL")) who(v, to, &to_node); break;
+        case 'L': lng = v; break;
+        case 'K': part = atoi(v); break;
+        case 'k': number = atoi(v); break;
+        case 'F': format = atoi(v); break;
         case 'X': custom = v; break;
         case 'r': rep = atoi(v); break;
         case 'f': f = atof(v); break;
@@ -93,21 +125,22 @@ int main(int argc, char **argv) {
         }
     }
     if (rep < 1 || rep > 16 || fs < 6000 || fs % 5 || lead < 0 || lead > 3600 || f < 0 || f + 80 > fs / 2) usage();
+    if (part < 1 || part > 8 || number < 0 || number > 15 || format < 0 || format > 1023) usage();
+    if (what) r.what = r.type == ASTR_MOVING ? pick(what, LIST(MOVERS)) : r.type == ASTR_AIRCRAFT ? pick(what, LIST(FLYERS)) : pick(what, LIST(PLACES));
     if (hex) {
         if (strlen(hex) != 32) usage();
         for (int i = 0; i < 16; i++) { unsigned b; if (sscanf(hex + 2 * i, "%2x", &b) != 1) usage(); p[i] = (uint8_t)b; }
     } else {
-        astr_reading list[5]; uint8_t b[12] = {0}; int n;
+        astr_reading list[5]; uint8_t b[10] = {0}; int n;
         if (name) ok = astr_pack_name(&r, p);
         else if (sensor) { n = readings(sensor, list); ok = n && page >= 0 && page < 32 && astr_pack_sensor(&r, (uint8_t)page, list, n, p); }
+        else if (message) ok = text && astr_pack_message(&r, to, to_node, (uint8_t)number, text, p);
         else if (text) ok = astr_pack_text(&r, text, p);
+        else if (lng) ok = astr_pack_long_text(&r, (uint8_t)number, lng, (uint8_t)(part - 1), p);
         else if (custom) {
-            ok = strlen(custom) == 23 && custom[0] >= '0' && custom[0] <= '3' && strspn(custom, "0123456789abcdefABCDEF") == 23;
-            for (int i = 0; ok && i < 90; i++) {          /* the number's lowest 90 bits, highest first */
-                int k = 89 - i; char d[2] = {custom[22 - k / 4], 0};
-                if (strtol(d, 0, 16) >> (k % 4) & 1) b[i / 8] |= (uint8_t)(0x80 >> (i % 8));
-            }
-            ok = ok && astr_pack_custom(&r, b, p);
+            ok = strlen(custom) == 20 && strspn(custom, "0123456789abcdefABCDEF") == 20;
+            for (int i = 0; ok && i < 10; i++) { unsigned v; sscanf(custom + 2 * i, "%2x", &v); b[i] = (uint8_t)v; }
+            ok = ok && astr_pack_custom(&r, (uint16_t)format, b, p);
         } else ok = astr_pack(&r, p);
         if (!ok) { fputs("astr-tx: this cannot be sent. Check the callsign (3 to 12 of A-Z 0-9 /) and the content\n", stderr); return 2; }
         if (!name && astr_needs_name(r.callsign)) fputs("astr-tx: this callsign goes out as a code. Send it in full as well, with -N 1\n", stderr);

@@ -56,17 +56,20 @@ so there is no need to send one. Any grid can be worked out from the position, a
 
 A tracker can mix several kinds of packets, and they all end up with the same callsign and number.
 
-- **Position**: the everyday packet, with altitude, speed, temperature, battery and solar voltage.
+- **Position**: the everyday packet. It comes in five kinds, each with the readings that suit it: balloon, buoy, fixed beacon, aircraft, and
+  one for whatever moves on land and water, such as a car, a boat or a goat.
 - **Sensors**: five readings in each packet, and up to 32 pages of them. Volts, amps, humidity, pressure, wind, rain, sunlight, water level,
   radiation and more. Each reading says what it is, so anyone can read it without asking you first.
-- **Text**: 15 characters.
-- **Custom**: 90 bits that mean whatever you like.
+- **Text**: 15 characters in one packet, or up to 104 spread over eight.
+- **Message**: 9 characters to one station, or to everybody.
+- **Custom**: 80 bits that mean whatever you like. A small [format file](formats) tells receivers how to show them.
 
 ```bash
 c/astr-tx -c N4IP-4 -q voltage=12.34,current=0.25,humidity=61,pressure=1013 -o sensors.wav
 ```
 
-Servers keep every packet exactly as it came in, so nothing is lost if a new kind of packet appears later.
+There is room for more kinds later. A receiver keeps every packet exactly as it came in, also a kind it does not know yet, and every packet with a position
+begins the same way, so even an old receiver can put a new kind on the map.
 
 ## Easy to transmit
 
@@ -81,8 +84,9 @@ The code for it is a few small C files with no floating point and no memory allo
 and gives you 100 numbers from 0 to 15. It also works out the settings that make the Si5351 step exactly 5 Hz.
 
 ```c
-astr_report r = { .type = ASTR_BALLOON, .callsign = "N4IP", .node = 11, .gps = 3,
-                  .lat_e7 = 285000000, .lon_e7 = -812000000, .altitude_m = 12340 };
+astr_report r;
+astr_init(&r, ASTR_BALLOON, "N4IP", 11);      /* nothing measured yet */
+r.gps = 3; r.lat_e7 = 285000000; r.lon_e7 = -812000000; r.altitude_m = 12340;
 uint8_t payload[16], tone[100];
 
 astr_pack(&r, payload);

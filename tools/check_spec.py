@@ -43,31 +43,51 @@ for l in open(root + "/vectors/frames.txt"):
     if l[0] != "#": p, t = l.split(); assert tones(bytes.fromhex(p)) == t, p; n += 1
 assert callsign("ZZ9ZZZ") == 262177560 - 1
 near = lambda x: int(x + 0.5)
-fields = [(0, 1), (0, 1), (0, 4), (callsign("N4IP"), 28), (11, 4), (int((28.5 + 90) * 2**20 / 180), 20), (int((-81.2 + 180) * 2**21 / 360), 21), (near(12340 / 10), 12), (near(88 / 4), 7),
-          (near((-1.5 + 8) / .5), 5), (-41 + 90, 7), (near((3.72 - 2) / .025), 7), (near(4.8 / .1), 6), (3, 2), (5, 3)]
+
+# the fields of the position packets and the lists, as printed
+def rows(name): return [[v.strip() for v in l.strip("|\n").split("|")] for l in text.split(f"<!-- table: {name} -->\n\n")[1].split("\n\n")[0].splitlines()[2:]]
+LISTS = {k: v.split(", ") for k, v in rows("lists")}; BODY = {}
+for t in (0, 1, 2, 8, 11):
+    BODY[t] = []
+    for bits, name, unit, lo, step, hi in rows(f"body {t}"):
+        st = eval(step) if re.fullmatch(r"[0-9.]+(/[0-9]+)?", step) else None; places = max(len(v.partition(".")[2]) for v in (lo, step, hi)); b = int(bits)
+        assert abs(float(lo) + st * (2 ** b - 2) - float(hi)) < .5 / 10 ** places + 1e-9, (t, name); BODY[t].append((b, name, unit, float(lo), st, places))
+    said = int(re.search(rf"\({t}\)\*\*, (\d+) bits", text)[1]); assert 46 + sum(f[0] for f in BODY[t]) == said <= 90, t
+def shifted(a, b): return max(sum(x == y + df for i, x in a.items() if (y := b.get(i + dt)) is not None) for dt in range(-99, 100) for df in range(-15, 16) if a != b or dt or df)
+block = lambda n: {p + i: int(v) for p, l in zip((0, 46, 92), table(n)) for i, v in enumerate(l.split())}
+assert shifted(block("short sync"), block("sync")) == 4 and shifted(block("short sync"), block("short sync")) <= 4 and all(sorted(l.split(), key=int) == [str(2 * i) for i in range(8)] for l in table("short sync"))
+fields = [(0, 1), (0, 1), (0, 4), (callsign("N4IP"), 28), (11, 4), (int((28.5 + 90) * 2**20 / 180), 20), (int((-81.2 + 180) * 2**21 / 360), 21), (3, 2), (5, 3), (near(12340 / 10), 12), (near(88 / 4), 7),
+          (near((-1.5 + 8) / .5), 5), (-41 + 90, 7), (near((3.72 - 2) / .025), 7), (near(4.8 / .1), 6)]
 bits = "".join(f"{v:0{b}b}" for v, b in fields); assert len(bits) == 128
 payload = int(bits, 2).to_bytes(16, "big"); want = table("example")
 assert payload.hex() == want[0], (payload.hex(), want[0]); assert tones(payload) == want[1]
 
 # Payloads in words, read with the text of section 6 only
-KIND = ["balloon", "buoy", "beacon", "text", "sensor", "command", "name", "custom"]
+KIND = [n for t, n, _ in re.findall(r"^\| ([0-9, ]+) \| ([a-z ]+) \| (.*) \|$", text.split("| Type | Name | For |")[1].split("\n\n")[0], re.M) for _ in t.split(",")]; assert len(KIND) == 16
 Q = {int(k): (n, u, lo, st) for k, n, u, lo, st in re.findall(r"^\| (\d+) \| ([a-z0-9 ]+) \| ([^|]*?) ?\| ([-0-9.]+) \| ([0-9.]+) \| [-0-9.]+ \|$", text.split("<!-- table: quantities -->")[1], re.M)}
 Q.update({56 + i: (f"number {c}", "", "0", "1") for i, c in enumerate("abcdefgh")}); assert len(Q) == 42
 A38 = " 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ/"
 def words(p):
     b = f"{int(p, 16):0128b}"; at = [0]
     def take(n): v = int(b[at[0]:at[0] + n], 2); at[0] += n; return v
-    take(2); kind, call, node = take(4), take(28), take(4); o = KIND[kind]
-    if call < 262177560:
+    take(2); kind, call, node = take(4), take(28), take(4); o = KIND[kind] if KIND[kind] != "free" else "other"
+    chars = lambda n: "".join(chr(32 + take(6)) for _ in range(n)).rstrip()
+    def name(call):
+        if call >= 262177560: assert call < 266371864; return f"?{call - 262177560:06X}"
         v, c = call, ""
         for k in (27, 27, 27): c = (" ABCDEFGHIJKLMNOPQRSTUVWXYZ"[v % k]) + c; v //= k
-        c = str(v % 10) + c; v //= 10; c = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"[v % 36] + c; c = " 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"[v // 36] + c; who = c.strip()
-    else: assert call < 266371864; who = f"?{call - 262177560:06X}"
-    if kind < 3:
-        la, lo, al, sp, cl, te, ba, so, gps, _ = (take(n) for n in (20, 21, 12, 7, 5, 7, 7, 6, 2, 3))
-        o += f" {(la + .5) * 180 / 2**20 - 90:.4f},{(lo + .5) * 360 / 2**21 - 180:.4f} {al * 10} m {sp * 4} km/h {cl * .5 - 8:+.1f} m/s" if gps else " no position"
-        o += f" {te - 90} C {2 + ba * .025:.3f} V solar {so * .1:.1f} V"
-    elif kind == 3: o += " " + "".join(chr(32 + take(6)) for _ in range(15)).rstrip()
+        c = str(v % 10) + c; v //= 10; c = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"[v % 36] + c; return (" 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"[v // 36] + c).strip()
+    who = name(call)
+    if kind in BODY or kind in (12, 13):
+        la, lo, gps, _ = (take(n) for n in (20, 21, 2, 3))
+        o += f" {(la + .5) * 180 / 2**20 - 90:.4f},{(lo + .5) * 360 / 2**21 - 180:.4f}" if gps else " no position"
+        for bits, n, unit, low, step, places in BODY.get(kind, []):
+            v = take(bits); names = LISTS.get(n) or LISTS.get(f"{n}, {KIND[kind]}")
+            if v == 2 ** bits - 1: continue
+            if names: v = names[v] if v < len(names) else f"number {v}"; o += f", {v}" if n == "what" else f", {n} {v}"
+            else: o += f", {n} {low + v * step:{'+' if n == 'climb' else ''}.{places}f} {unit}"
+        if kind in BODY: assert int("0" + b[at[0]:]) == 0
+    elif kind == 3: o += " " + chars(15)
     elif kind == 4:
         o += f" page {take(5)}"
         for i in range(1, 6):
@@ -77,11 +97,15 @@ def words(p):
     elif kind == 6:
         v, what, rest = take(63), take(4), take(23); c = ""; assert rest == 0
         for _ in range(12): c = A38[v % 38] + c; v //= 38
-        c = c.strip(); assert call == (262177560 + (crc(c.encode()) & 0x3FFFFF) if call >= 262177560 else callsign(c)); o += f" {c} is a {KIND[what]}"
+        c = c.strip(); assert call == (262177560 + (crc(c.encode()) & 0x3FFFFF) if call >= 262177560 else callsign(c)); o += f" {c}, {KIND[what]}"
+    elif kind == 7: o += f" format {take(10)}: {take(80):020x}"
+    elif kind == 9:
+        to, n, number = take(28), take(4), take(4); o += f" {number} to " + (f"{name(to)}-{n}" if to else "all") + ": " + chars(9)
+    elif kind == 10: part, last, number = take(3), take(3), take(4); o += f" {number}, part {part + 1} of {last + 1}: " + chars(13); assert part <= last and take(2) == 0
     else: o += f" {take(90):023x}"
     return f"{who}-{node} {o}"
 m = 0; seen = set()
 for l in open(root + "/vectors/packets.txt"):
     if l[0] != "#": p, want = l.rstrip("\n").split(" ", 1); assert words(p) == want, (words(p), want); m += 1; seen.add(int(p, 16) >> 122 & 15)
-assert seen == {0, 1, 2, 3, 4, 6, 7} and m > 45
+assert seen == set(range(16)) - {5, 14} and m > 70
 print(f"SPEC.md is right: {m} payloads in words, {n} test vectors, the worked example, the CRC and all parity checks agree")

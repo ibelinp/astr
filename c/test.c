@@ -37,7 +37,7 @@ int main(int argc, char **argv) {
     fclose(f); printf("encoder: %d frames, %d wrong\n", n, bad); if (n < 32) bad++;
     const char *ok[] = {"N4IP", "K1JT", "W1AW", "G4WJS", "AA0AAA", "9A1A", "ZZ9ZZZ", "n4ip"}, *no[] = {"", "N4", "NOCALL", "4", "1234", "N4IP/1234567X", "N4 P", "N4I-1"};
     const char *code[] = {"PJ4/N4IP", "N4IP/P", "GB100ABC", "AAA0A", "N4IPXX", "pj4/n4ip", "VP8/G4WJS/MM", "ABC123DEF456"};
-    astr_report r = {0}; uint8_t p[16];
+    astr_report r; uint8_t p[16], q[16]; astr_init(&r, ASTR_BALLOON, "", 0);
     for (int i = 0; i < 8; i++) { strcpy(r.callsign, ok[i]); if (!astr_pack(&r, p)) { printf("refused %s\n", ok[i]); bad++; } memcpy(r.callsign, no[i], strlen(no[i]) < 13 ? strlen(no[i]) + 1 : 13); if (astr_pack(&r, p)) { printf("accepted '%s'\n", no[i]); bad++; } }
     for (int i = 0; i < 8; i++) {
         strcpy(r.callsign, code[i]); if (!astr_pack(&r, p) || !astr_pack_name(&r, p) || !astr_needs_name(code[i])) { printf("refused %s\n", code[i]); bad++; }
@@ -47,7 +47,29 @@ int main(int argc, char **argv) {
     astr_reading g[6] = {{ASTR_VOLTAGE, 2147483647}, {ASTR_TEMPERATURE, -2147483647}, {63, 5000}, {0, 9}, {35, 0}, {1, 1}};
     if (!astr_pack_sensor(&r, 31, g, 4, p) || astr_pack_sensor(&r, 31, g, 5, p) || astr_pack_sensor(&r, 32, g, 1, p) || astr_pack_sensor(&r, 0, g, 0, p) || astr_pack_sensor(&r, 0, g, 6, p)) { puts("sensor"); bad++; }
     if (!astr_pack_text(&r, "123456789012345", p) || astr_pack_text(&r, "1234567890123456", p) || astr_pack_text(&r, "", p) || astr_pack_text(&r, "a|b", p)) { puts("text"); bad++; }
-    r.type = ASTR_TEXT; if (astr_pack(&r, p)) { puts("position with a wrong type"); bad++; }
+    const char *lng = "13 CHARACTERSAND 14 MORE HERE"; char full[106]; memset(full, 'A', 105); full[105] = 0;
+    if (astr_pack_long_text(&r, 3, lng, 0, p) != 3 || astr_pack_long_text(&r, 3, lng, 2, p) != 3 || astr_pack_long_text(&r, 3, lng, 3, p) || astr_pack_long_text(&r, 16, lng, 0, p)
+        || astr_pack_long_text(&r, 0, full, 0, p) || astr_pack_long_text(&r, 0, full + 1, 7, p) != 8 || astr_pack_long_text(&r, 0, "", 0, p)) { puts("long text"); bad++; }
+    if (!astr_pack_message(&r, "", 0, 15, "123456789", p) || !astr_pack_message(&r, "PJ4/N4IP", 15, 0, "A", p) || astr_pack_message(&r, "", 0, 0, "1234567890", p) || astr_pack_message(&r, "NOCALL", 0, 0, "A", p)
+        || astr_pack_message(&r, "K1JT", 16, 0, "A", p) || astr_pack_message(&r, "K1JT", 0, 0, "", p)) { puts("message"); bad++; }
+    if (!astr_pack_custom(&r, 1023, p, q) || astr_pack_custom(&r, 1024, p, q)) { puts("custom"); bad++; }
+    astr_init(&r, ASTR_BALLOON, "ABCDEF1234567", 0); if (r.callsign[0]) { puts("half a callsign"); bad++; }
+    /* every type with a position: nothing measured, and values far outside, which must not turn into "not measured" or the other way round */
+    for (int type = 0; type < 16; type++) {
+        int has = type < 3 || type == ASTR_MOVING || type == ASTR_AIRCRAFT;
+        astr_init(&r, (uint8_t)type, "N4IP", 0); if (astr_pack(&r, p) != has || astr_pack_name(&r, q) != has) { printf("type %d\n", type); bad++; }
+        if (!has) continue;
+        static const int end[] = {128, 125, 123, 0, 0, 0, 0, 0, 119, 0, 0, 128};      /* all ones from bit 84 up to here, then zeros */
+        for (int i = 84; i < 128; i++) if ((p[i / 8] >> (7 - i % 8) & 1) != (i < end[type])) { printf("type %d: bit %d of a report with nothing measured\n", type, i); bad++; break; }
+        for (int sign = 0; sign < 2; sign++) {
+            int32_t v = sign ? INT32_MAX : INT32_MIN + 1; astr_init(&r, (uint8_t)type, "N4IP", 0); r.gps = 3; r.lat_e7 = r.lon_e7 = v;
+            r.battery_mv = r.altitude_m = r.speed_m_per_h = r.climb_cms = r.temperature_mc = r.solar_mv = r.wave_cm = r.wave_s = r.power_dbm = v; if (!astr_pack(&r, p)) bad++;
+            /* altitude and water temperature come first in the packet: 0 at the low end, one below all ones at the high end */
+            int bits = type == ASTR_BALLOON || type == ASTR_AIRCRAFT ? 12 : 10; uint32_t got = 0; for (int i = 84; i < 84 + bits; i++) got = got << 1 | (p[i / 8] >> (7 - i % 8) & 1);
+            if (got != (sign ? (1u << bits) - 2 : 0)) { printf("type %d: limit %u\n", type, got); bad++; }
+        }
+    }
+    for (int d = -720; d <= 720; d++) { astr_init(&r, ASTR_AIRCRAFT, "N4IP", 0); r.course_deg = d; astr_pack(&r, p); int v = p[13] >> 1; double e = fmod(v * 360. / 127 - d + 1080, 360); if (v > 126 || (e > 1.5 && e < 358.5)) { printf("course %d is sent as %d\n", d, v); bad++; } }
     uint32_t fr[] = {7040000, 10140000, 14097000, 18106000, 21095000, 24926000, 28125000};
     for (int i = 0; i < 7; i++) {
         astr_si5351 s; if (!astr_si5351_plan(25000000, fr[i], &s)) { bad++; continue; }

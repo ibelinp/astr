@@ -1,5 +1,6 @@
 //! Continuous receiver: finds bursts at any time and audio frequency, adds repeats, decodes, subtracts, looks again.
 use crate::codec::{chances, data_pos, encode, worth, Decoder, Guess, TONES, WORD};
+use crate::report::{position_fields, unpack, Body};
 use crate::tables::{SYNC_POS, SYNC_TONE};
 use rustfft::{num_complex::Complex32 as C, Fft, FftPlanner};
 use std::{f32::consts::{LN_2, TAU}, sync::{atomic::{AtomicUsize, Ordering}, Arc, Mutex}};
@@ -449,31 +450,37 @@ fn guesses(p: &[u8; 16], age: f64) -> Vec<Guess> {
     node.field(34, 4, &[(field(34, 4), 1.0)], 0.0);
     let mut near = node.clone();
     let mut out = vec![node.done()];
-    let (gps, hours) = (field(123, 2), age / 3600.0);
-    if field(2, 4) > 2 || hours > 3.0 { return out }
-    // a bell curve around the last value, `dev` steps wide; `round`: after the highest value comes the lowest
-    let mut bell = |at: usize, bits: usize, dev: f64, round: bool, rest: f32| {
-        let (x, all, reach) = (field(at, bits) as i64, 1i64 << bits, (3.0 * dev).ceil() as i64);
+    let (hours, kind) = (age / 3600.0, field(2, 4) as u8);
+    if kind == 7 { near.field(38, 10, &[(field(38, 10), 1.0)], 0.1); out.push(near.done()); return out }       // most have one format
+    let (Some(fields), true) = (position_fields(kind), hours <= 3.0) else { return out };
+    // a bell curve around the last value, `dev` steps wide, over the numbers below `all`; `round`: after the highest value comes the lowest
+    let mut bell = |at: usize, bits: usize, all: i64, dev: f64, round: bool, rest: f32| {
+        let (x, reach) = (field(at, bits) as i64, (3.0 * dev).ceil() as i64);
         let step = (reach / 2000).max(1);
         let list: Vec<(u32, f32)> = (-reach / step..=reach / step).map(|k| k * step).filter(|d| round || (0..all).contains(&(x + d)))
-            .map(|d| ((x + d).rem_euclid(all) as u32, (-0.5 * (d as f64 / dev).powi(2)).exp() as f32)).collect();
+            .map(|d| ((x + d).rem_euclid(all) as u32, (-0.5 * (d as f64 / dev.max(0.1)).powi(2)).exp() as f32)).collect();
         near.field(at, bits, &list, rest);
     };
-    if gps != 0 {
-        let km = 2.0 + (field(91, 7) as f64 * 4.0).max(40.0) * hours;               // how far it can have gone
-        let lat = field(38, 20) as f64 * 180.0 / (1 << 20) as f64;                  // from the pole
-        bell(38, 20, km / 111.0 / 180.0 * (1 << 20) as f64, false, 0.02);
-        bell(58, 21, (km / 111.0 / lat.to_radians().sin().max(0.02) / 360.0 * (1 << 21) as f64).min(3e5), true, 0.02);
-        bell(79, 12, (100.0 + 1500.0 * hours) / 10.0, false, 0.05);
-        bell(91, 7, 2.0 + 10.0 * hours, false, 0.05);
-        bell(98, 5, 2.0, false, 0.05);
+    let (gps, group) = (field(79, 2), field(81, 3));
+    let mut at = 84;
+    for f in fields {
+        // what was not measured will not be measured next time either
+        let none = f.none();
+        let (all, dev) = (none as i64, f.wander.0 + f.wander.1 * hours);
+        if field(at, f.bits) == none { bell(at, f.bits, all + 1, 0.0, false, 0.05) } else { bell(at, f.bits, all, dev, f.round(), if f.key == "solar_v" { 0.1 } else { 0.05 }) }
+        at += f.bits;
     }
-    bell(103, 7, 2.0 + 6.0 * hours, false, 0.05);
-    bell(110, 7, 2.0 + 8.0 * hours, false, 0.05);
-    bell(117, 6, 4.0 + 20.0 * hours, false, 0.1);
-    near.field(123, 2, &[(gps, 1.0)], 0.1);
-    let group = field(125, 3);
-    near.field(125, 3, &[((group + 1) & 7, 2.0), ((group + 2) & 7, 1.0)], 0.4);
+    if gps != 0 {
+        let speed = unpack(p).and_then(|r| match r.body { Body::Position(q) => q.get("speed_kmh"), _ => None }).unwrap_or(0.0);
+        // km at once, and at least so many km in an hour
+        let (now, least) = match kind { 0 => (2.0, 40.0), 1 => (0.5, 3.0), 2 => (0.1, 0.0), 8 => (2.0, 60.0), 11 => (5.0, 200.0), _ => (2.0, 100.0) };
+        let km = now + speed.max(least) * hours;
+        let lat = field(38, 20) as f64 * 180.0 / (1 << 20) as f64;                  // from the pole
+        bell(38, 20, 1 << 20, km / 111.0 / 180.0 * (1 << 20) as f64, false, 0.02);
+        bell(58, 21, 1 << 21, (km / 111.0 / lat.to_radians().sin().max(0.02) / 360.0 * (1 << 21) as f64).min(3e5), true, 0.02);
+    }
+    near.field(79, 2, &[(gps, 1.0)], 0.1);
+    near.field(81, 3, &[((group + 1) & 7, 2.0), ((group + 2) & 7, 1.0)], 0.4);
     out.push(near.done());
     out
 }
@@ -668,6 +675,27 @@ fn subtract(x: &mut [C], tones: &[u8; TONES], g: Fix) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// A wrong hint would only make weak packets rarer, which nobody notices. So: a packet with little changed must fit well, and one with any field changed a lot must fit worse.
+    #[test]
+    fn hints_fit_the_next_packet() {
+        let sure = |v: u128| -> [[f32; 256]; 16] { let b = v.to_be_bytes(); std::array::from_fn(|i| { let mut p = [0.0; 256]; p[(b[i] ^ crate::tables::WHITE[i]) as usize] = 1.0; p }) };
+        for kind in 0..14u8 {
+            let Some(fields) = position_fields(kind) else { continue };
+            // a quarter up in every field, 3D fix, group 7
+            let mut v = (kind as u128) << 122 | 0x001198b3c0 << 88 | 0xA0000 << 70 | 0x80000 << 49 | 3 << 47 | 7 << 44;
+            let (mut at, mut places) = (84, vec![(38, 20), (58, 21)]);
+            for f in fields { v |= (f.none() as u128 / 4) << (128 - at - f.bits); places.push((at, f.bits)); at += f.bits }
+            let g = guesses(&v.to_be_bytes(), 600.0);
+            let next = v & !(7 << 44);                                                                  // after group 7 comes group 0
+            let good = g[1].evidence(&sure(next));
+            // the node alone is worth 38 bits; position, GPS and group another 25 at least
+            println!("type {kind}: node {:.1}, all {good:.1}", g[0].evidence(&sure(next)));
+            for (at, _) in places.into_iter().filter(|p| p.1 > 3) {
+                let far = next ^ 1 << (128 - at - 1);                                                   // half the range away
+                assert!(g[1].evidence(&sure(far)) < good - 0.3, "type {kind}, bit {at}: {} and {good}", g[1].evidence(&sure(far)));
+            }
+        }
+    }
     /// 28 single bursts at -22.5 dB in plain noise. Without following the phase only 6 decode.
     #[test]
     fn weak_bursts_from_sound() {

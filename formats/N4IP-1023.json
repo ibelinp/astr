@@ -1,0 +1,7 @@
+{"call": "N4IP", "format": 1023, "name": "Example", "fields": [
+  {"name": "panel left",  "unit": "V",  "bits": 9,  "low": 0,    "step": 0.01},
+  {"name": "panel right", "unit": "V",  "bits": 9,  "low": 0,    "step": 0.01},
+  {"name": "charge",      "unit": "mA", "bits": 10, "low": -200, "step": 0.5},
+  {"name": "heater",                    "bits": 1},
+  {"name": "restarts",                  "bits": 5}
+]}

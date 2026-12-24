@@ -15,28 +15,50 @@ extern "C" {
 #define ASTR_SYMBOL_MS 200
 #define ASTR_SPACING_HZ 5
 
-enum { ASTR_BALLOON = 0, ASTR_BUOY = 1, ASTR_BEACON = 2, ASTR_TEXT = 3, ASTR_SENSOR = 4, ASTR_COMMAND = 5, ASTR_NAME = 6, ASTR_CUSTOM = 7 };
+/* What a packet is. SPEC.md, section 6, has the contents of each. */
+enum { ASTR_BALLOON = 0, ASTR_BUOY = 1, ASTR_BEACON = 2, ASTR_TEXT = 3, ASTR_SENSOR = 4, ASTR_COMMAND = 5, ASTR_NAME = 6, ASTR_CUSTOM = 7,
+       ASTR_MOVING = 8, ASTR_MESSAGE = 9, ASTR_LONG_TEXT = 10, ASTR_AIRCRAFT = 11, ASTR_EXTENSION = 15 };
 
-/* Integer units, so a node needs no floating point. Values out of range are limited. */
+#define ASTR_NONE INT32_MIN    /* not measured, or not known */
+
+/* What a beacon, a moving node or an aircraft is, for `what`, and a beacon's antenna. */
+enum { ASTR_HOME, ASTR_MOUNTAIN, ASTR_REPEATER, ASTR_WEATHER, ASTR_LIGHTHOUSE, ASTR_SCHOOL, ASTR_CLUB, ASTR_TEST };
+enum { ASTR_WALKER, ASTR_BICYCLE, ASTR_MOTORCYCLE, ASTR_CAR, ASTR_TRUCK, ASTR_BOAT, ASTR_SHIP, ASTR_TRAIN, ASTR_ANIMAL };
+enum { ASTR_AIRPLANE, ASTR_GLIDER, ASTR_HELICOPTER, ASTR_DRONE, ASTR_AIRSHIP, ASTR_PARAGLIDER, ASTR_ULTRALIGHT };
+enum { ASTR_WIRE, ASTR_DIPOLE, ASTR_VERTICAL, ASTR_LOOP, ASTR_BEAM, ASTR_WHIP };
+
+/* Integer units, so a node needs no floating point. Values out of range are limited, and ASTR_NONE is sent as "not measured".
+ * Start with astr_init, which sets everything to that, and fill in what you have. Each type sends only the values listed with it. */
 typedef struct {
     uint8_t uplink;        /* 0 node to ground, 1 ground to node */
     uint8_t rx_window;     /* 1: the node listens after this group of bursts */
-    uint8_t type;          /* what the node is: ASTR_BALLOON, ASTR_BUOY or ASTR_BEACON */
+    uint8_t type;          /* what the node is: ASTR_BALLOON, ASTR_BUOY, ASTR_BEACON, ASTR_MOVING or ASTR_AIRCRAFT */
     char callsign[13];     /* "N4IP", or longer such as "PJ4/N4IP": see astr_needs_name */
     uint8_t node;          /* 0..15, the 4 in N4IP-4 */
-    int32_t lat_e7, lon_e7;/* degrees * 10^7, as GPS chips give it */
-    int32_t altitude_m;    /* 0..40950 */
-    uint16_t speed_kmh;    /* 0..508 */
-    int16_t climb_cms;     /* cm/s, -800..750 */
-    int8_t temperature_c;  /* -90..37 */
-    uint16_t battery_mv;   /* 2000..5175 */
-    uint16_t solar_mv;     /* 0..6300 */
-    uint8_t gps;           /* 0 none, 1 old, 2 2D, 3 3D */
+    /* all types */
+    int32_t lat_e7, lon_e7;/* degrees * 10^7, as GPS chips give it, at the start of the first copy */
+    uint8_t gps;           /* 0 no position, 1 old, 2 2D, 3 3D */
     uint8_t group;         /* 0..7, change it for each new group, not between repeats */
+    int32_t battery_mv;    /* balloon and beacon 2000..5150 in steps of 25, the others 2000..5100 in steps of 50 */
+    /* some types */
+    int32_t altitude_m;    /* balloon and aircraft 0..40940, beacon and moving 0..5110 */
+    int32_t speed_m_per_h; /* 88 km/h is 88000. Balloon 0..504 km/h, aircraft 0..1016, moving 0..254, buoy 0..6.2 (its drift) */
+    int32_t course_deg;    /* 0 north, 90 east. Buoy, moving, aircraft */
+    int32_t climb_cms;     /* cm/s. Balloon -800..700, aircraft -3150..3150 */
+    int32_t temperature_mc;/* thousandths of a degree C. Balloon and beacon -90..36 degrees, buoy: of the water, -5..46.1 */
+    int32_t solar_mv;      /* 0..6200. Balloon */
+    int32_t wave_cm;       /* height of the waves, 0..2540. Buoy */
+    int32_t wave_s;        /* and the time from one to the next, 0..30 */
+    int32_t power_dbm;     /* of the transmitter, -10..52. Beacon */
+    int32_t antenna;       /* ASTR_WIRE and so on. Beacon */
+    int32_t what;          /* ASTR_HOME, ASTR_CAR, ASTR_GLIDER and so on. Beacon, moving, aircraft */
 } astr_report;
 
-/* Position and basic telemetry. All the pack functions return 1 if packed, 0 if the callsign or the content cannot be sent.
- * The others use only uplink, rx_window, type, callsign and node of the report. */
+/* A report with nothing measured and no position. */
+void astr_init(astr_report *r, uint8_t type, const char *callsign, uint8_t node);
+
+/* The position packet of the type in the report. All the pack functions return 0 if the callsign or the content cannot be sent, and
+ * 1 if packed. The others use only uplink, rx_window, type, callsign and node of the report. */
 int astr_pack(const astr_report *r, uint8_t payload[ASTR_PAYLOAD]);
 
 /* 1 if this callsign is not of the usual form (one digit in place 2 or 3, up to 3 letters after). It is then sent as a
@@ -55,8 +77,12 @@ enum { ASTR_VOLTAGE = 1, ASTR_HIGH_VOLTAGE, ASTR_CURRENT, ASTR_HIGH_CURRENT, AST
 
 /* Up to 15 characters of ASCII 32 to 95: capitals, digits, space and most signs. Small letters become capitals. */
 int astr_pack_text(const astr_report *r, const char *text, uint8_t payload[ASTR_PAYLOAD]);
-/* 90 bits with your own meaning: 11 bytes and the top 2 bits of the 12th. */
-int astr_pack_custom(const astr_report *r, const uint8_t bits[12], uint8_t payload[ASTR_PAYLOAD]);
+/* Up to 104 characters in up to 8 packets. part: 0 for the first. number: 0..15, a new one for each text. Returns how many parts there are. */
+int astr_pack_long_text(const astr_report *r, uint8_t number, const char *text, uint8_t part, uint8_t payload[ASTR_PAYLOAD]);
+/* Up to 9 characters to one station, or to everybody if `to` is "". number: 0..15, a new one for each message. */
+int astr_pack_message(const astr_report *r, const char *to, uint8_t to_node, uint8_t number, const char *text, uint8_t payload[ASTR_PAYLOAD]);
+/* 80 bits with your own meaning, described by your format number 0..1023. See the folder formats. */
+int astr_pack_custom(const astr_report *r, uint16_t format, const uint8_t bits[10], uint8_t payload[ASTR_PAYLOAD]);
 
 /* 16 bytes to 100 tones, each 0..15. */
 void astr_encode(const uint8_t payload[ASTR_PAYLOAD], uint8_t tones[ASTR_TONES]);

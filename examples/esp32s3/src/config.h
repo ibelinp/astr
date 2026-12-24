@@ -17,6 +17,12 @@
 #define ALTITUDE_M 0
 #endif
 
+#ifndef WHAT
+#define WHAT ASTR_NONE          /* what the beacon is: ASTR_HOME, ASTR_MOUNTAIN, ASTR_SCHOOL and so on, see astr.h. ASTR_NONE says nothing */
+#define POWER_DBM ASTR_NONE     /* 10 is 10 mW, 20 is 100 mW */
+#define ANTENNA ASTR_NONE       /* ASTR_WIRE, ASTR_DIPOLE, ASTR_VERTICAL and so on */
+#endif
+
 #ifndef REPEATS
 #define REPEATS 1               /* 1, 2 or 4 copies of 20 s. More copies reach further */
 #endif

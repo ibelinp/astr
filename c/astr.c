@@ -73,9 +73,16 @@ static void put(uint8_t *p, int *pos, uint32_t v, int bits) {
 /* round((v - lo) / step), limited to 0..max */
 static uint32_t scale(int32_t v, int32_t lo, int32_t step, uint32_t max) {
     if (v <= lo) return 0;
-    uint32_t q = ((uint32_t)(v - lo) + (uint32_t)step / 2) / (uint32_t)step;
+    uint32_t q = ((uint32_t)v - (uint32_t)lo + (uint32_t)step / 2) / (uint32_t)step;
     return q > max ? max : q;
 }
+
+/* The same, with the highest number of the field for "not measured". */
+static uint32_t field(int32_t v, int32_t lo, int32_t step, int bits) { uint32_t none = (1u << bits) - 1; return v == ASTR_NONE ? none : scale(v, lo, step, none - 1); }
+/* One of a list. A number that does not fit is not said. */
+static uint32_t choice(int32_t v, int bits) { uint32_t none = (1u << bits) - 1; return v < 0 || v >= (int32_t)none ? none : (uint32_t)v; }
+/* The circle in one step less than the field has numbers. */
+static uint32_t course(int32_t deg, int bits) { int32_t n = (1 << bits) - 1; return deg == ASTR_NONE ? (uint32_t)n : (uint32_t)(((deg % 360 + 360) % 360 * n + 180) / 360 % n); }
 
 /* Capitals, 3 to 12 characters of A-Z 0-9 and /, with at least one letter and one digit. Returns the length, 0 if it is no callsign. */
 static int clean_call(const char *in, char s[13]) {
@@ -111,29 +118,57 @@ static int head(const astr_report *r, int type, uint8_t *p) {
     return n;
 }
 
+static int has_position(int type) { return type <= ASTR_BEACON || type == ASTR_MOVING || type == ASTR_AIRCRAFT; }
+
+void astr_init(astr_report *r, uint8_t type, const char *callsign, uint8_t node) {
+    int i = 0;
+    r->uplink = r->rx_window = 0; r->type = type; r->node = node;
+    for (; i < 12 && callsign[i]; i++) r->callsign[i] = callsign[i];
+    if (callsign[i]) i = 0;                    /* too long: none, so that nothing is sent under half a callsign */
+    r->callsign[i] = 0;
+    r->lat_e7 = r->lon_e7 = 0; r->gps = r->group = 0;
+    r->battery_mv = r->altitude_m = r->speed_m_per_h = r->course_deg = r->climb_cms = r->temperature_mc = r->solar_mv = ASTR_NONE;
+    r->wave_cm = r->wave_s = r->power_dbm = r->antenna = r->what = ASTR_NONE;
+}
+
 int astr_pack(const astr_report *r, uint8_t p[ASTR_PAYLOAD]) {
-    int n = r->type <= ASTR_BEACON ? head(r, r->type, p) : 0;
+    int n = has_position(r->type) ? head(r, r->type, p) : 0;
     if (!n) return 0;
+    /* these 46 bits are the same in every type with a position */
     int64_t lat = (int64_t)r->lat_e7 + 900000000, lon = (int64_t)r->lon_e7 + 1800000000;
     if (lat < 0) lat = 0;
     if (lon < 0) lon = 0;
     lat = (lat << 20) / 1800000000; lon = (lon << 21) / 3600000000LL;
     if (lat > 0xFFFFF) lat = 0xFFFFF;
     if (lon > 0x1FFFFF) lon = 0x1FFFFF;
-    put(p, &n, (uint32_t)lat, 20); put(p, &n, (uint32_t)lon, 21);
-    put(p, &n, scale(r->altitude_m, 0, 10, 4095), 12);
-    put(p, &n, scale(r->speed_kmh, 0, 4, 127), 7);
-    put(p, &n, scale(r->climb_cms, -800, 50, 31), 5);
-    put(p, &n, scale(r->temperature_c, -90, 1, 127), 7);
-    put(p, &n, scale(r->battery_mv, 2000, 25, 127), 7);
-    put(p, &n, scale(r->solar_mv, 0, 100, 63), 6);
-    put(p, &n, r->gps & 3, 2); put(p, &n, r->group & 7, 3);
+    put(p, &n, (uint32_t)lat, 20); put(p, &n, (uint32_t)lon, 21); put(p, &n, r->gps & 3, 2); put(p, &n, r->group & 7, 3);
+    switch (r->type) {
+    case ASTR_BALLOON:
+        put(p, &n, field(r->altitude_m, 0, 10, 12), 12); put(p, &n, field(r->speed_m_per_h, 0, 4000, 7), 7); put(p, &n, field(r->climb_cms, -800, 50, 5), 5);
+        put(p, &n, field(r->temperature_mc, -90000, 1000, 7), 7); put(p, &n, field(r->battery_mv, 2000, 25, 7), 7); put(p, &n, field(r->solar_mv, 0, 100, 6), 6);
+        break;
+    case ASTR_BUOY:
+        put(p, &n, field(r->temperature_mc, -5000, 50, 10), 10); put(p, &n, field(r->wave_cm, 0, 10, 8), 8); put(p, &n, field(r->wave_s, 0, 1, 5), 5);
+        put(p, &n, field(r->speed_m_per_h, 0, 100, 6), 6); put(p, &n, course(r->course_deg, 6), 6); put(p, &n, field(r->battery_mv, 2000, 50, 6), 6);
+        break;
+    case ASTR_BEACON:
+        put(p, &n, field(r->altitude_m, 0, 5, 10), 10); put(p, &n, choice(r->what, 5), 5); put(p, &n, field(r->power_dbm, -10, 1, 6), 6); put(p, &n, choice(r->antenna, 4), 4);
+        put(p, &n, field(r->temperature_mc, -90000, 1000, 7), 7); put(p, &n, field(r->battery_mv, 2000, 25, 7), 7);
+        break;
+    case ASTR_MOVING:
+        put(p, &n, field(r->altitude_m, 0, 5, 10), 10); put(p, &n, field(r->speed_m_per_h, 0, 1000, 8), 8); put(p, &n, course(r->course_deg, 6), 6);
+        put(p, &n, choice(r->what, 5), 5); put(p, &n, field(r->battery_mv, 2000, 50, 6), 6);
+        break;
+    default:                                   /* aircraft */
+        put(p, &n, field(r->altitude_m, 0, 10, 12), 12); put(p, &n, field(r->speed_m_per_h, 0, 4000, 8), 8); put(p, &n, course(r->course_deg, 7), 7);
+        put(p, &n, field(r->climb_cms, -3150, 50, 7), 7); put(p, &n, choice(r->what, 4), 4); put(p, &n, field(r->battery_mv, 2000, 50, 6), 6);
+    }
     return 1;
 }
 
 int astr_pack_name(const astr_report *r, uint8_t p[ASTR_PAYLOAD]) {
     char s[13]; int n = head(r, ASTR_NAME, p), len;
-    if (!n || r->type > ASTR_BEACON) return 0;
+    if (!n || !has_position(r->type)) return 0;
     len = clean_call(r->callsign, s);
     uint64_t v = 0;                            /* 12 places of 38 values fit in 63 bits */
     for (int i = 0; i < 12; i++) v = v * 38 + (i >= len ? 0 : s[i] == '/' ? 37 : call_digit(s[i]) ? (uint32_t)(s[i] - '0' + 1) : (uint32_t)(s[i] - 'A' + 11));
@@ -160,23 +195,44 @@ int astr_pack_sensor(const astr_report *r, uint8_t page, const astr_reading *lis
     return 1;
 }
 
-int astr_pack_text(const astr_report *r, const char *text, uint8_t p[ASTR_PAYLOAD]) {
-    int n = head(r, ASTR_TEXT, p);
-    if (!n || !text[0]) return 0;
-    for (int i = 0; i < 15; i++) {
-        char k = *text ? *text++ : ' ';
+/* `count` characters of 6 bits, filled up with spaces. Moves `text` on. Returns 0 if one cannot be sent. */
+static int letters(uint8_t *p, int *n, const char **text, int count) {
+    while (count--) {
+        char k = **text ? *(*text)++ : ' ';
         if (k >= 'a' && k <= 'z') k = (char)(k - 32);
         if (k < 32 || k > 95) return 0;
-        put(p, &n, (uint32_t)(k - 32), 6);
+        put(p, n, (uint32_t)(k - 32), 6);
     }
-    return !*text;
+    return 1;
 }
 
-int astr_pack_custom(const astr_report *r, const uint8_t bits[12], uint8_t p[ASTR_PAYLOAD]) {
+int astr_pack_text(const astr_report *r, const char *text, uint8_t p[ASTR_PAYLOAD]) {
+    int n = head(r, ASTR_TEXT, p);
+    return n && text[0] && letters(p, &n, &text, 15) && !*text;
+}
+
+int astr_pack_long_text(const astr_report *r, uint8_t number, const char *text, uint8_t part, uint8_t p[ASTR_PAYLOAD]) {
+    int n = head(r, ASTR_LONG_TEXT, p), len = 0, parts;
+    while (len <= 104 && text[len]) len++;
+    parts = (len + 12) / 13;
+    if (!n || !len || len > 104 || part >= parts || number > 15) return 0;
+    put(p, &n, part, 3); put(p, &n, (uint32_t)parts - 1, 3); put(p, &n, number, 4);
+    text += 13 * part;
+    return letters(p, &n, &text, 13) ? parts : 0;
+}
+
+int astr_pack_message(const astr_report *r, const char *to, uint8_t to_node, uint8_t number, const char *text, uint8_t p[ASTR_PAYLOAD]) {
+    int n = head(r, ASTR_MESSAGE, p); uint32_t call = 0;
+    if (!n || !text[0] || number > 15 || to_node > 15 || (to[0] && !pack_call(to, &call))) return 0;
+    put(p, &n, call, 28); put(p, &n, to[0] ? to_node : 0, 4); put(p, &n, number, 4);
+    return letters(p, &n, &text, 9) && !*text;
+}
+
+int astr_pack_custom(const astr_report *r, uint16_t format, const uint8_t bits[10], uint8_t p[ASTR_PAYLOAD]) {
     int n = head(r, ASTR_CUSTOM, p);
-    if (!n) return 0;
-    for (int i = 0; i < 11; i++) put(p, &n, bits[i], 8);
-    put(p, &n, bits[11] >> 6, 2);
+    if (!n || format > 1023) return 0;
+    put(p, &n, format, 10);
+    for (int i = 0; i < 10; i++) put(p, &n, bits[i], 8);
     return 1;
 }
 

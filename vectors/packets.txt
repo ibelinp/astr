@@ -1,20 +1,86 @@
 # payload (16 bytes, hex)  what it says, as astr-rx --explain prints it
-001198b3eea22211907e9a459ac62e1d N4IP-11 balloon 28.5000,-81.2000 12340 m 88 km/h -1.5 m/s -41 C 3.725 V solar 4.8 V
-03f221be52456793bbba708021baa018 ?2803E1-4 balloon 12.2001,-69.0001 9000 m 0 km/h +0.0 m/s 20 C 4.100 V solar 0.0 V
-1bf221be52beb5246c66a6c800000000 ?2803E1-4 name PJ4/N4IP is a balloon
-1bf3d250c1caad6718a4730c81000000 ?2EC62B-0 name GB100ABC is a beacon
-1bf6b1dd8361e247cc20faac68800000 ?3A445E-0 name VP8/G4WJS/MM is a buoy
-181198b3fe7f87a185121b0000800000 N4IP-15 name N4IP is a buoy
-0515e42600000ebfff8bfffffffffff8 9A1A-0 buoy -89.9900,179.9900 40950 m 508 km/h +7.5 m/s 37 C 5.175 V solar 6.3 V
-0be820c5c3ffffc00000000000000018 ZZ9ZZZ-0 beacon 89.9999,-179.9999 0 m 0 km/h -8.0 m/s -90 C 2.000 V solar 0.0 V
-0130d8c24e00002000000000217da000 AA0AAA-3 balloon no position 5 C 3.300 V solar 0.0 V
+001198b3eea22211907fd4d22cd63170 N4IP-11 balloon 28.5000,-81.2000, altitude 12340 m, speed 88 km/h, climb -1.5 m/s, temperature -41 C, battery 3.725 V, solar 4.8 V
+001198b3c200002000000fffffffffff N4IP-0 balloon no position
+03f221be52456793bbbb8384fffff53f ?2803E1-4 balloon 12.2001,-69.0001, altitude 9000 m, battery 4.100 V
+1bf221be52beb5246c66a6c800000000 ?2803E1-4 name PJ4/N4IP, balloon
+1bf3d250c1caad6718a4730c81000000 ?2EC62B-0 name GB100ABC, beacon
+1bf6b1dd8361e247cc20faac68800000 ?3A445E-0 name VP8/G4WJS/MM, buoy
+181198b3fe7f87a185121b0004000000 N4IP-15 name N4IP, moving
+181198b3fa7f87a185121b0005800000 N4IP-14 name N4IP, aircraft
+00181b7a4aed4f931219844cfff4dfff W1AW-2 balloon 41.7148,-72.7273, altitude 11000 m, temperature -52 C
+00181b7a4e00002000000fffffffffff W1AW-3 balloon no position
+0115e42600000ebfff8bfffefdefdfbe 9A1A-0 balloon -89.9900,179.9900, altitude 40940 m, speed 504 km/h, climb +7.0 m/s, temperature 36 C, battery 5.150 V, solar 6.2 V
+03e820c5c3ffffc00001800000000000 ZZ9ZZZ-0 balloon 89.9999,-179.9999, altitude 0 m, speed 0 km/h, climb -8.0 m/s, temperature -90 C, battery 2.000 V, solar 0.0 V
+04181b7a4aed4f931219874c30e43130 W1AW-2 buoy 41.7148,-72.7273, water 18.35 C, waves 1.2 m, wave period 7 s, speed 0.8 km/h, course 137 deg, battery 3.90 V
+04181b7a4e00002000000ffffffffff8 W1AW-3 buoy no position
+0515e42600000ebfff8bfffbfbdf01f0 9A1A-0 buoy -89.9900,179.9900, water 46.10 C, waves 25.4 m, wave period 30 s, speed 6.2 km/h, course 0 deg, battery 5.10 V
+07e820c5c3ffffc00001800000000000 ZZ9ZZZ-0 buoy 89.9999,-179.9999, water -5.00 C, waves 0.0 m, wave period 0 s, speed 0.0 km/h, course 0 deg, battery 2.00 V
+08181b7a4aed4f93121984d42f0d6840 W1AW-2 beacon 41.7148,-72.7273, altitude 1545 m, mountain, power 20 dBm, antenna dipole, temperature -4 C, battery 3.650 V
+08181b7a4e00002000000fffffffffe0 W1AW-3 beacon no position
+0915e42600000ebfff8bfffbff7fefc0 9A1A-0 beacon -89.9900,179.9900, altitude 5110 m, power 52 dBm, temperature 36 C, battery 5.150 V
+0be820c5c3ffffc000018003e0780000 ZZ9ZZZ-0 beacon 89.9999,-179.9999, altitude 0 m, power -10 dBm, temperature -90 C, battery 2.000 V
+20181b7a4aed4f931219801d82f1d400 W1AW-2 moving 41.7148,-72.7273, altitude 35 m, speed 96 km/h, course 269 deg, car, battery 4.10 V
+20181b7a4e00002000000ffffffffe00 W1AW-3 moving no position
+2115e42600000ebfff8bfffbf80ffc00 9A1A-0 moving -89.9900,179.9900, altitude 5110 m, speed 254 km/h, course 0 deg, battery 5.10 V
+23e820c5c3ffffc000018000000f8000 ZZ9ZZZ-0 moving 89.9999,-179.9999, altitude 0 m, speed 0 km/h, course 0 deg, battery 2.00 V
+2c181b7a4aed4f931219842be23b3824 W1AW-2 aircraft 41.7148,-72.7273, altitude 10670 m, speed 904 km/h, course 82 deg, climb +7.5 m/s, airplane, battery 3.80 V
+2c181b7a4e00002000000fffffffffff W1AW-3 aircraft no position
+2d15e42600000ebfff8bfffefe01fbfe 9A1A-0 aircraft -89.9900,179.9900, altitude 40940 m, speed 1016 km/h, course 0 deg, climb +31.5 m/s, battery 5.10 V
+2fe820c5c3ffffc000018000000003c0 ZZ9ZZZ-0 aircraft 89.9999,-179.9999, altitude 0 m, speed 0 km/h, course 0 deg, climb -31.5 m/s, battery 2.00 V
+0930d8c24e00002000000ffc1fffffe0 AA0AAA-3 beacon no position, home
+0930d8c24e00002000000ffc3fffffe0 AA0AAA-3 beacon no position, mountain
+0930d8c24e00002000000ffc5fffffe0 AA0AAA-3 beacon no position, repeater
+0930d8c24e00002000000ffc7fffffe0 AA0AAA-3 beacon no position, weather
+0930d8c24e00002000000ffc9fffffe0 AA0AAA-3 beacon no position, lighthouse
+0930d8c24e00002000000ffcbfffffe0 AA0AAA-3 beacon no position, school
+0930d8c24e00002000000ffcdfffffe0 AA0AAA-3 beacon no position, club
+0930d8c24e00002000000ffcffffffe0 AA0AAA-3 beacon no position, test
+0930d8c24e00002000000ffd1fffffe0 AA0AAA-3 beacon no position, number 8
+0930d8c24e00002000000fffff87ffe0 AA0AAA-3 beacon no position, antenna wire
+0930d8c24e00002000000fffff8fffe0 AA0AAA-3 beacon no position, antenna dipole
+0930d8c24e00002000000fffff97ffe0 AA0AAA-3 beacon no position, antenna vertical
+0930d8c24e00002000000fffff9fffe0 AA0AAA-3 beacon no position, antenna loop
+0930d8c24e00002000000fffffa7ffe0 AA0AAA-3 beacon no position, antenna beam
+0930d8c24e00002000000fffffafffe0 AA0AAA-3 beacon no position, antenna whip
+0930d8c24e00002000000fffffb7ffe0 AA0AAA-3 beacon no position, antenna number 6
+2130d8c24e00002000000ffffff07e00 AA0AAA-3 moving no position, walker
+2130d8c24e00002000000ffffff0fe00 AA0AAA-3 moving no position, bicycle
+2130d8c24e00002000000ffffff17e00 AA0AAA-3 moving no position, motorcycle
+2130d8c24e00002000000ffffff1fe00 AA0AAA-3 moving no position, car
+2130d8c24e00002000000ffffff27e00 AA0AAA-3 moving no position, truck
+2130d8c24e00002000000ffffff2fe00 AA0AAA-3 moving no position, boat
+2130d8c24e00002000000ffffff37e00 AA0AAA-3 moving no position, ship
+2130d8c24e00002000000ffffff3fe00 AA0AAA-3 moving no position, train
+2130d8c24e00002000000ffffff47e00 AA0AAA-3 moving no position, animal
+2130d8c24e00002000000ffffff4fe00 AA0AAA-3 moving no position, number 9
+2d30d8c24e00002000000ffffffffc3f AA0AAA-3 aircraft no position, airplane
+2d30d8c24e00002000000ffffffffc7f AA0AAA-3 aircraft no position, glider
+2d30d8c24e00002000000ffffffffcbf AA0AAA-3 aircraft no position, helicopter
+2d30d8c24e00002000000ffffffffcff AA0AAA-3 aircraft no position, drone
+2d30d8c24e00002000000ffffffffd3f AA0AAA-3 aircraft no position, airship
+2d30d8c24e00002000000ffffffffd7f AA0AAA-3 aircraft no position, paraglider
+2d30d8c24e00002000000ffffffffdbf AA0AAA-3 aircraft no position, ultralight
+2d30d8c24e00002000000ffffffffdff AA0AAA-3 aircraft no position, number 7
 0c1198b3c2896cb2f000000000000000 N4IP-0 text HELLO
 0c1198b3c0287c8820112d27537ff000 N4IP-0 text "A\B" 1+2=3?_
 0ff3d250c974c0000000000000000000 ?2EC62B-2 text 73
-1c1198b3c2f0123456789abcdef01234 N4IP-0 custom 2f0123456789abcdef01234
+1c1198b3c3ff20180960c0000000000f N4IP-0 custom format 1023: 20180960c0000000000f
+1c1198b3c00000000000000000000000 N4IP-0 custom format 0: 00000000000000000000
 101198b3c3e0cd20000027d0776a0000 N4IP-0 sensor page 31; 1 voltage 12.34 V; 3 voltage 5.00 V; 4 temperature -5.1 C
 101198b3c01c000e400f400bb007e7ff N4IP-0 sensor page 0; 1 number a 0; 2 number b 1; 3 number c 2; 4 number d 3; 5 number e 2047
 101198b3c01e805fbfffe01c00000000 N4IP-0 sensor page 0; 1 number f 5; 2 number g 2047; 3 number h 7
+241198b3c0000000002896cb2f000000 N4IP-0 message 0 to all: HELLO
+241198b3c00f1f347fd1493515597619 N4IP-0 message 15 to K1JT-15: 123456789
+241198b3c3f221be5071cec000000000 N4IP-0 message 1 to ?2803E1-4: QSL
+281198b3c000ce8bf2d0000000000000 N4IP-0 long text 0, part 1 of 1: SHORT
+281198b3c445d28a73034978d0092f94 N4IP-1 long text 5, part 1 of 5: THIS TEXT DOE
+281198b3c4c5cc0bafd009a9d00a6e00 N4IP-1 long text 5, part 2 of 5: S NOT FIT IN
+281198b3c545bee940c218eb974300cc N4IP-1 long text 5, part 3 of 5: ONE PACKET, S
+281198b3c5c5bc0a74027be5cc0bf5d0 N4IP-1 long text 5, part 4 of 5: O IT GOES OUT
+281198b3c645029b80c21cb4cc000000 N4IP-1 long text 5, part 5 of 5:  IN PARTS
+301198b3c2a1d90c8401800123456789 N4IP-0 other 28.4499,-109.5995
+341198b3c2a1d90c8401800123456789 N4IP-0 other 28.4499,-109.5995
+3c1198b3c2a1d90c8401800123456789 N4IP-0 extension 2a1d90c8401800123456789
 10181b7a4400800040082fa01ffe0fff W1AW-1 sensor page 0; 1 voltage 0.00 V; 2 voltage 0.01 V; 3 voltage 10.00 V; 4 voltage 20.47 V; 5 voltage 20.47 V
 10181b7a4401000080084fa02ffe17ff W1AW-1 sensor page 0; 1 high voltage 0.0 V; 2 high voltage 0.1 V; 3 high voltage 100.0 V; 4 high voltage 204.7 V; 5 high voltage 204.7 V
 10181b7a44018000c0086fa03ffe1fff W1AW-1 sensor page 0; 1 current -1.024 A; 2 current -1.023 A; 3 current -0.024 A; 4 current 1.023 A; 5 current 1.023 A

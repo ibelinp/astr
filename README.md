@@ -7,7 +7,7 @@
 <p align="center">by Pieter Ibelings (N4IP) and Claude</p>
 
 ASTR lets a very small radio tell the world where it is and how it is doing. The letters stand for Asynchronous Signal Telemetry
-Reporter, and you say it like *aster*, the Greek word for star.
+Reporter, and you say it like *astra*, the Latin word for stars.
 
 Think of a party balloon with a tracker lighter than a coin, drifting around the planet at 12 km. Or a
 buoy in the middle of the ocean, or a weather sensor on a mountain with no phone coverage. Each one sends a short
@@ -158,6 +158,16 @@ This is the share of packets decoded, from sound file to telemetry, with the rec
 look. Signal strength is measured in 2500 Hz of noise, the same way WSPR and FT8 do it. In more than an hour and a half of
 pure noise it never made up a packet. We also hid packets in three real shortwave recordings, one of them full of static
 crashes, and it decoded nearly as many as in ideal noise. Most of the losses came where another station was right on top. All the numbers are in [MODEM.md](MODEM.md).
+
+## Listen with the Mac app
+
+The [ASTR app for the Mac](https://github.com/ibelinp/astr/releases/download/v0.4/ASTR-0.1.0.dmg) decodes ASTR and WSPR at the same time, from the sound of your receiver, and shows
+the stations on a globe. It runs on Apple and Intel Macs with macOS 13 or newer. It is an early version. One for Windows is planned.
+
+## See it on a map
+
+The live map is at [astr.rfcake.com](https://astr.rfcake.com). For now it shows mostly WSPR stations. ASTR stations appear there as receivers begin to
+report them, and [REPORTING.md](REPORTING.md) says how a receiver does that.
 
 ## Build it into your own project
 

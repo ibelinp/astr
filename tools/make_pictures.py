@@ -86,7 +86,7 @@ def banner():
         x, y, _ = at(*a); marks += f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="{c}"/>' + symbol(name, x, y - 5, 1.15 if name == "balloon" else .95, INK, 1.9)
     render("docs/banner.png", W, H, f'''{DEFS}<rect width="{W}" height="{H}" fill="{DARK}"/>{ball}{hops}{marks}
       <image href="{waterfall(1280, T, 21.5, 1484, 1606, 4)}" x="0" y="{H-T}" width="{W}" height="{T}" preserveAspectRatio="none" mask="url(#soft)"/>
-      <text x="60" y="154" {font} font-weight="500" font-size="118" letter-spacing="-1.5" fill="{INK}"><tspan fill="{GLOW}">ASTR</tspan></text>
+      <text x="60" y="154" {font} font-weight="500" font-size="118" letter-spacing="-1.5" fill="{INK}"><tspan fill="{GLOW}">ASTR</tspan>a</text>
       <text x="66" y="203" {font} font-weight="400" font-size="27" fill="{INK}">Weak-signal telemetry on shortwave</text>
       <text x="66" y="240" {font} font-weight="400" font-size="21" fill="{GLOW}">128 bits, 80 Hz, 20 seconds, any time</text>''')
 

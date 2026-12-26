@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/banner.png" alt="ASTR: weak-signal telemetry on shortwave"></p>
 
-<p align="center"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-ff6a45?style=flat-square&labelColor=07112a"> <img alt="Transmitter in plain C99" src="https://img.shields.io/badge/transmitter-plain_C99-1c7796?style=flat-square&labelColor=07112a"> <img alt="Receiver in Rust" src="https://img.shields.io/badge/receiver-Rust-e6d9b8?style=flat-square&labelColor=07112a"> <img alt="Draft" src="https://img.shields.io/badge/status-draft-5fd0d6?style=flat-square&labelColor=07112a"></p>
+<p align="center"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-ff6a45?style=flat-square&labelColor=07112a"> <img alt="Transmitter in plain C99" src="https://img.shields.io/badge/transmitter-plain_C99-1c7796?style=flat-square&labelColor=07112a"> <img alt="Receiver in Rust" src="https://img.shields.io/badge/receiver-Rust-e6d9b8?style=flat-square&labelColor=07112a"> <img alt="Public preview 0.4" src="https://img.shields.io/badge/status-preview_0.4-5fd0d6?style=flat-square&labelColor=07112a"></p>
 
 <p align="center"><b><a href="SPEC.md">The signal</a></b> &nbsp;·&nbsp; <b><a href="MODEM.md">Send and receive</a></b> &nbsp;·&nbsp; <b><a href="REPORTING.md">Share what you hear</a></b> &nbsp;·&nbsp; <b><a href="DESIGN.md">Why it works this way</a></b></p>
 
@@ -19,8 +19,10 @@ Both pictures hold the same packet. On the right you can't see it and you wouldn
 receiver gets every bit.
 
 > [!NOTE]
-> This is a draft. In its first test on the air a receiver 60 meters away decoded 244 of 248 packets, many of them sent on top
-> of each other. Tests over long distances come next. The signal may still change, so please don't fly it yet. Version 1.0 will be fixed for good.
+> This is public preview 0.4, for trying things out. The packets may still change before version 1.0, and then old and new versions will not
+> understand each other, so please don't fly it yet. In its first test on the air a receiver 60 meters away decoded 244 of 248 packets,
+> many of them sent on top of each other. Tests over long distances come next. If you try it, tell us how it went under
+> [Issues](https://github.com/ibelinp/astr/issues).
 
 ## Why another mode
 
